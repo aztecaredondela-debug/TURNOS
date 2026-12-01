@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Combustible · Mantenimiento Povisa</title>
+  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#0b0e14">
+</head>
+<body>
+<div id="errBar" hidden></div>
+<script>
+  function mostrarError(m){var b=document.getElementById("errBar");if(b){b.textContent="⚠️ "+m+" (toca para cerrar)";b.hidden=false;b.onclick=function(){b.hidden=true;};}}
+  window.addEventListener("error",function(e){mostrarError(e.message||"Error al cargar la página");});
+  window.addEventListener("unhandledrejection",function(e){mostrarError("No se pudo completar: "+((e.reason&&e.reason.message)||e.reason));});
+</script>
+<div class="app-container"><div class="card">
+  <a class="volver" href="index.html">‹ Inicio</a>
+  <h1>⛽ Combustible</h1>
+  <div id="viewComb"></div>
+</div></div>
+<script type="module">
+import { crearCombustible } from "./combustible.js?v=16";
+// Crea elementos con textContent/append: el texto nunca se interpreta como HTML
+function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e[k] = v; else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null) e.append(c);
+  return e;
+}
+crearCombustible(h, document.getElementById("viewComb")).activar();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

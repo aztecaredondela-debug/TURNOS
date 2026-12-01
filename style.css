@@ -12,10 +12,21 @@ button{font-family:inherit}
 .btn-sync{width:100%;padding:15px;background:var(--color-libre);color:#000;border:none;border-radius:10px;font-weight:700;cursor:pointer;text-transform:uppercase}
 .msg{color:var(--color-reset);font-size:.85rem;min-height:1.1em;margin-bottom:10px}
 .link{background:none;border:none;color:var(--color-reset);font-size:.8rem;cursor:pointer;text-decoration:underline}
-.who{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:var(--color-m);font-size:1.1rem}
-.tabs{display:flex;gap:6px;margin-bottom:15px}
-.tabs button{flex:1;padding:10px;background:#21262d;border:none;border-bottom:3px solid transparent;border-radius:8px;color:#aaa;cursor:pointer;font-weight:700}
-.tabs button.on{color:#fff;border-color:var(--color-libre)}
+.who{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px;padding:10px 14px;background:#0d1117;border:1px solid rgba(255,255,255,.08);border-radius:14px;color:var(--color-m);font-size:1.05rem}
+.who .link{text-decoration:none;background:rgba(255,71,87,.14);padding:6px 14px;border-radius:999px;font-weight:700}
+/* Barra de navegación inferior */
+body.con-nav{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+.con-nav #errBar{bottom:92px}
+.tabs{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:450px;z-index:50;display:flex;gap:0;overflow-x:auto;scrollbar-width:none;background:rgba(13,17,23,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.1);border-radius:20px 20px 0 0;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));margin:0}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 0 56px;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:0;color:#8b95a7;font-size:.64rem;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tabs .ti{position:relative;display:flex;align-items:center;justify-content:center;width:50px;height:30px;border-radius:15px;transition:background .15s,color .15s}
+.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabs .tl{line-height:1}
+.tabs button.on{color:#fff}
+.tabs button.on .ti{background:rgba(46,204,113,.2);color:var(--color-libre)}
+.tabs .ti #badge,.tabs .ti #badgeChat{position:absolute;top:-4px;right:2px;min-width:16px;height:16px;padding:0 4px;line-height:16px;text-align:center;font-size:.62rem;font-weight:800;border-radius:8px}
+@media(prefers-reduced-motion:reduce){.tabs .ti{transition:none}}
 #badge{background:var(--color-t);color:#000;border-radius:10px;padding:0 6px;font-size:.75rem}
 #badge:empty{display:none}
 .cal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}

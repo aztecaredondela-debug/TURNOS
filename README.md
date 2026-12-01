@@ -13,11 +13,13 @@ Web estática (GitHub Pages) + Firebase Realtime Database.
 6. En Authentication > Settings > Dominios autorizados, añade `TU_USUARIO.github.io`.
 
 ## Estructura
-- `index.html`: pantalla de inicio con tres tarjetas (Técnica, Turnos, Combustible). Es la página que se abre al entrar.
+- `index.html`: pantalla de inicio con cuatro tarjetas (Técnica, Turnos, Cursos, Combustible). Es la página que se abre al entrar.
 - `turnos.html` + `app.js`: la app de turnos de siempre (antes era `index.html`). Los datos de Firebase y del móvil no cambian.
+- `cursos.html` + `cursos.js`: pestaña Cursos, ahora en página propia (mismos datos `cursos/` de Firebase, mismo acceso con el código del equipo).
+- `combustible.html`: Combustible en página propia, abierta a todos (no usa Firebase).
 - `tecnica.html`: Guía Técnica (calculadoras, normativa y esquemas). Funciona sin cuenta y sin conexión a Firebase. Pruebas: `node tests/guia.js`.
 - `ciclo.js`: ciclo de 70 días y cálculo del turno (sin dependencias).
-- `combustible.js` y `combustible-logica.js`: pestaña **⛽ Combustible** (mapa, precios y lista de Pontevedra).
+- `combustible.js` y `combustible-logica.js`: página **⛽ Combustible** (mapa, precios y lista de Pontevedra).
 - `.github/workflows/combustible.yml`: programa de GitHub que cada 3 horas descarga los precios del Ministerio y los guarda en `data/combustible-36.json`.
 - `texto.js`: limpia el texto copiado desde WhatsApp (quita fecha, hora y nombre).
 - `festivos.js`: festivos de 2026 con los que arranca la app. A partir de ahí se gestionan desde la pestaña **Festivos** (solo administrador).
