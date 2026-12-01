@@ -1,7 +1,7 @@
 {
-  "name": "Turnos Mantenimiento",
-  "short_name": "Turnos",
-  "description": "Turnos, cambios y comunicación del equipo de mantenimiento",
+  "name": "Mantenimiento Povisa",
+  "short_name": "Mant. Povisa",
+  "description": "Turnos, cambios y comunicación del equipo de Mantenimiento de Povisa",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

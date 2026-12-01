@@ -120,3 +120,5 @@ button{font-family:inherit}
 .fila-comb .dist{font-size:.8rem;color:#aaa;text-align:right}
 .popup-comb{font-size:.85rem;line-height:1.4}
 .popup-comb .p-precio{font-weight:700;margin:4px 0}
+
+.volver{display:inline-block;margin:0 0 8px;color:var(--color-m);font-size:.9rem;text-decoration:none;font-weight:700}

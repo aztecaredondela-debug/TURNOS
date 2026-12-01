@@ -1,5 +1,4 @@
-[README.md](https://github.com/user-attachments/files/35210816/README.md)
-# Turnos - Mantenimiento
+# Mantenimiento Povisa
 
 Calendario de turnos para el equipo: cada persona ve su calendario, quién trabaja cada día, deja notas y pide o acepta cambios de turno en tiempo real.
 
@@ -14,6 +13,9 @@ Web estática (GitHub Pages) + Firebase Realtime Database.
 6. En Authentication > Settings > Dominios autorizados, añade `TU_USUARIO.github.io`.
 
 ## Estructura
+- `index.html`: pantalla de inicio con tres tarjetas (Técnica, Turnos, Combustible). Es la página que se abre al entrar.
+- `turnos.html` + `app.js`: la app de turnos de siempre (antes era `index.html`). Los datos de Firebase y del móvil no cambian.
+- `tecnica.html`: Guía Técnica (calculadoras, normativa y esquemas). Funciona sin cuenta y sin conexión a Firebase. Pruebas: `node tests/guia.js`.
 - `ciclo.js`: ciclo de 70 días y cálculo del turno (sin dependencias).
 - `combustible.js` y `combustible-logica.js`: pestaña **⛽ Combustible** (mapa, precios y lista de Pontevedra).
 - `.github/workflows/combustible.yml`: programa de GitHub que cada 3 horas descarga los precios del Ministerio y los guarda en `data/combustible-36.json`.

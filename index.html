@@ -1,141 +1,47 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Turnos - Mantenimiento</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <meta name="theme-color" content="#0b0e14">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Turnos">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-</head>
-<body>
-<div id="errBar" hidden></div>
-<script>
-  // Muestra cualquier fallo en pantalla (incluidos los de carga del módulo)
-  function mostrarError(m){var b=document.getElementById("errBar");if(b){b.textContent="⚠️ "+m+" (toca para cerrar)";b.hidden=false;b.onclick=function(){b.hidden=true;};}}
-  window.addEventListener("error",function(e){mostrarError(e.message||"Error al cargar la aplicación");});
-  window.addEventListener("unhandledrejection",function(e){mostrarError("No se pudo guardar: "+((e.reason&&e.reason.message)||e.reason));});
-</script>
-<div class="app-container"><div class="card">
-  <h1>Mantenimiento</h1>
-
-  <div id="codigoArea" hidden>
-    <label for="codigo">Código del equipo</label>
-    <input id="codigo" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
-    <p class="ayuda">Pídeselo a tu responsable. Solo hace falta la primera vez en cada móvil.</p>
-    <div id="codigoMsg" class="msg"></div>
-    <button class="btn-sync" id="btnCodigo">Continuar</button>
-  </div>
-
-  <div id="loginArea" hidden>
-    <label for="selOp">¿Quién eres?</label>
-    <select id="selOp"></select>
-    <div id="nuevoArea" hidden>
-      <label for="nuevoNombre">Tu nombre</label>
-      <input id="nuevoNombre" maxlength="30" autocomplete="off">
-      <label for="grupoSel">Tu grupo</label>
-      <select id="grupoSel"></select>
-      <label for="tipoTurno">Tu turno</label>
-      <select id="tipoTurno"></select>
-      <div id="rotArea">
-        <label for="fechaBase">Fecha de referencia</label>
-        <input type="date" id="fechaBase">
-        <label for="turnoBase">Tu turno ese día</label>
-        <select id="turnoBase"></select>
-      </div>
-      <div id="mtArea" hidden>
-        <label for="mtSemana">Esta semana trabajo de</label>
-        <select id="mtSemana"></select>
-        <p class="ayuda">Si hoy es fin de semana, elige la semana que acaba de terminar.</p>
-      </div>
-    </div>
-    <label for="pin">PIN (4 cifras)</label>
-    <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
-    <div id="loginMsg" class="msg"></div>
-    <button class="btn-sync" id="btnEntrar">Entrar</button>
-  </div>
-
-  <div id="mainArea" hidden>
-    <div class="who"><b id="quien"></b><button id="btnSalir" class="link">Salir</button></div>
-    <div class="tabs">
-      <button data-tab="cal" class="on">Calendario</button>
-      <button data-tab="quien">👥 Quién</button>
-      <button data-tab="chat">💬 Chat <span id="badgeChat"></span></button>
-      <button data-tab="sol">Solicitudes <span id="badge"></span></button>
-      <button data-tab="aus">Ausencias</button>
-      <button data-tab="cursos">📚 Cursos</button>
-      <button data-tab="comb">⛽ Combustible</button>
-      <button data-tab="eq" id="tabEq" hidden>Equipo</button>
-      <button data-tab="fest" id="tabFest" hidden>🎉 Festivos</button>
-    </div>
-    <div id="viewCal">
-      <div class="cal-header">
-        <button class="nav-btn" id="prev" aria-label="Mes anterior">❮</button>
-        <div id="monthLabel"></div>
-        <button class="nav-btn" id="next" aria-label="Mes siguiente">❯</button>
-      </div>
-      <div class="grid" id="grid"></div>
-      <div class="fest-mes" id="festMes" hidden></div>
-    </div>
-    <div id="viewQuien" hidden>
-      <div class="cal-header">
-        <button class="nav-btn" id="qPrev" aria-label="Día anterior">❮</button>
-        <div id="qLabel"></div>
-        <button class="nav-btn" id="qNext" aria-label="Día siguiente">❯</button>
-      </div>
-      <input type="date" id="qFecha" aria-label="Ir a una fecha">
-      <select id="qGrupo" aria-label="Filtrar por grupo"></select>
-      <button class="btn-sec" id="qHoy" hidden>Volver a hoy</button>
-      <div id="listaQuien"></div>
-      <label>Días siguientes</label>
-      <div id="proxQuien"></div>
-    </div>
-    <div id="viewChat" hidden>
-      <div id="chatMsgs"></div>
-      <div class="chat-form">
-        <input id="chatTxt" maxlength="500" placeholder="Escribe un mensaje..." autocomplete="off" aria-label="Mensaje">
-        <button class="btn-chat" id="chatEnviar">Enviar</button>
-      </div>
-    </div>
-    <div id="viewSol" hidden></div>
-    <div id="viewAus" hidden>
-      <label for="ausAnio">Mis días registrados · año</label>
-      <select id="ausAnio"></select>
-      <div id="resumenAus"></div>
-      <label for="ausTipo" style="margin-top:18px">Registrar mi ausencia</label>
-      <select id="ausTipo"></select>
-      <label for="ausDesde">Desde</label><input type="date" id="ausDesde">
-      <label for="ausHasta">Hasta</label><input type="date" id="ausHasta">
-      <button class="btn-sync" id="btnAus">Registrar</button>
-      <div id="listaAus"></div>
-    </div>
-    <div id="viewCursos" hidden>
-      <input id="cursoBuscar" placeholder="Buscar en los cursos..." autocomplete="off" aria-label="Buscar en los cursos">
-      <div id="listaCursos"></div>
-    </div>
-    <div id="viewComb" hidden></div>
-    <div id="viewEq" hidden></div>
-    <div id="viewFest" hidden>
-      <label for="festAnio">Año</label>
-      <select id="festAnio"></select>
-      <label for="festFecha">Añadir un festivo</label>
-      <input type="date" id="festFecha">
-      <label for="festTexto">Texto (opcional)</label>
-      <input id="festTexto" maxlength="40" placeholder="F" autocomplete="off">
-      <button class="btn-sync" id="btnFest">Añadir festivo</button>
-      <div id="listaFest"></div>
-    </div>
-  </div>
-</div></div>
-<div id="ver"></div>
-
-<div id="modal" class="modal" hidden><div class="modal-body" id="modalBody"></div></div>
-<script type="module" src="app.js?v=16"></script>
-</body>
-</html>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mantenimiento Povisa</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12060a">
+<link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mant. Povisa">
+<style>
+:root{--bg1:#12060a;--bg2:#3d0b16;--rd:#D31A2C;--tx:#fff;--mu:#d3b9be}
+*{box-sizing:border-box}html,body{min-height:100%;margin:0}
+body{background:linear-gradient(180deg,var(--bg1),var(--bg2)) fixed;color:var(--tx);font:16px/1.4 Roboto,"Segoe UI",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:520px;margin:0 auto;padding:22px 18px 28px;display:flex;flex-direction:column;gap:16px;min-height:100vh}
+.logo{align-self:center;background:#fff;border-radius:14px;padding:8px 16px;height:92px}.logo img{height:100%;display:block}
+h1{margin:10px 2px 0;font-size:1.9rem;line-height:1.1;font-weight:800}h1 span{color:#ff4d5e}
+.lead{margin:0 2px 4px;color:var(--mu)}
+a.card{display:block;text-decoration:none;color:inherit;border-radius:20px;padding:22px 20px 20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-left:6px solid var(--c);transition:transform .12s,background .12s}
+a.card:active{transform:scale(.985);background:rgba(255,255,255,.12)}
+a.card:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+.card .ic{font-size:2.4rem;line-height:1}.card h2{margin:10px 0 4px;font-size:1.6rem;font-weight:800;color:var(--c)}.card p{margin:0;color:#f0e0e3;font-size:1rem}
+.card .go{margin-top:14px;display:inline-block;padding:9px 16px;border-radius:999px;background:var(--c);color:#000;font-weight:700}
+.tec{--c:#ff4d5e}.tur{--c:#f2f2f2}.fue{--c:#ff9f43}
+footer{margin-top:auto;padding-top:10px;text-align:center;color:var(--mu);font-size:.9rem}
+@media(prefers-reduced-motion:reduce){a.card{transition:none}}
+</style></head><body>
+<main>
+  <div class="logo"><img src="img/logo.png" alt="Povisa"></div>
+  <h1>¿Qué necesitas<br>hoy?</h1>
+  <p class="lead">Elige una herramienta.</p>
+  <a class="card tec" href="tecnica.html">
+    <div class="ic">🔧</div><h2>Técnica</h2>
+    <p>Calculadoras, normativa y esquemas de fontanería, calefacción, climatización, electricidad y renovables.</p>
+    <span class="go">Abrir guía</span>
+  </a>
+  <a class="card tur" href="turnos.html">
+    <div class="ic">📅</div><h2>Turnos</h2>
+    <p>Calendario del equipo, quién trabaja cada día, chat, cambios de turno, ausencias y festivos.</p>
+    <span class="go">Abrir turnos</span>
+  </a>
+  <a class="card fue" href="turnos.html#comb">
+    <div class="ic">⛽</div><h2>Combustible</h2>
+    <p>Gasolina y diésel más baratos en Pontevedra, con mapa y precios del Ministerio.</p>
+    <span class="go">Ver precios</span>
+  </a>
+  <footer>Mantenimiento Povisa</footer>
+</main>
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+</body></html>

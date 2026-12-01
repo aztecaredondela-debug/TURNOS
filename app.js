@@ -7,7 +7,7 @@ import { FESTIVOS } from "./festivos.js?v=16";
 import { limpiarWhatsApp } from "./texto.js?v=16";
 import { crearCombustible } from "./combustible.js?v=16";
 
-const VERSION = 16;
+const VERSION = 18;
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
@@ -101,6 +101,7 @@ function entrar(id) {
   $("loginArea").hidden = true; $("mainArea").hidden = false;
   $("quien").textContent = nom(id);
   render();
+  if (location.hash === "#comb") document.querySelector('[data-tab="comb"]').click(); // viene de la tarjeta Combustible del inicio
 }
 $("btnSalir").onclick = () => { localStorage.removeItem("turnos_me"); location.reload(); };
 
