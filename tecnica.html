@@ -39,7 +39,7 @@ nav button.on{color:var(--tx);background:var(--chip)}
 nav button.on span{filter:none}
 footer{font-size:12px;color:var(--mut);text-align:center;padding:6px 10px 16px}
 details summary{cursor:pointer;font-weight:600;padding:2px 0 10px}.body ul{margin:0;padding-left:18px}.body li{margin:0 0 9px;font-size:15px}.lk{display:flex;flex-direction:column;gap:8px;margin-top:12px}.lk a{display:block;text-align:center;padding:12px;border-radius:10px;border:1px solid var(--acc);color:var(--acc);text-decoration:none;font-weight:600}.chips{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:12px}.chips::-webkit-scrollbar{display:none}.chips button{flex:none;background:var(--chip);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:9px 13px;font:600 14px system-ui,sans-serif}.chips button.on{background:var(--acc);color:#000;border-color:var(--acc)}td.wr{white-space:normal;min-width:150px}.mu{color:var(--mut);font-size:13px}svg.sy{width:64px;height:36px;margin:0;background:none;display:block}.s{stroke:#ececec;stroke-width:1.6;fill:none}svg.sy text{font-size:10px}nav button{font-size:12px}nav button span{font-size:20px}svg{width:100%;height:auto;background:#0a0a0a;border-radius:10px;margin-bottom:12px}svg text{fill:#ececec;font:11px sans-serif}.bb{fill:#1c1c1c;stroke:#666}.ba{fill:#2a1013;stroke:#ff4d5e}.l{stroke:#bbb;stroke-width:2}.lr{stroke:#e8503a;stroke-width:2.5}.lb{stroke:#4aa3ff;stroke-width:2.5}
-.bk{flex:none;width:42px;height:42px;border-radius:50%;background:var(--chip);color:var(--acc);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:26px;line-height:1}nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav button{flex:1 0 auto;padding-left:10px;padding-right:10px}header p{display:none}#sb{margin-left:auto;flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--chip);color:var(--acc);font-size:18px}#sr{padding:10px 16px 4px;background:#0d0d0d;border-bottom:1px solid var(--line)}#sr input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--tx);font:inherit}#sl button{display:block;width:100%;text-align:left;padding:10px 2px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--tx);font:inherit}#sl small{display:block;color:var(--acc);font-size:12px}.card{scroll-margin-top:92px}.hit{outline:2px solid var(--acc);outline-offset:2px}</style>
+.bk{flex:none;width:42px;height:42px;border-radius:50%;background:var(--chip);color:var(--acc);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:26px;line-height:1}nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav button{flex:1 0 auto;padding-left:10px;padding-right:10px}header p{display:none}#sb{margin-left:auto;flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--chip);color:var(--acc);font-size:18px}#sr{padding:10px 16px 4px;background:#0d0d0d;border-bottom:1px solid var(--line)}#sr input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--tx);font:inherit}#sl button{display:block;width:100%;text-align:left;padding:10px 2px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--tx);font:inherit}#sl small{display:block;color:var(--acc);font-size:12px}.card{scroll-margin-top:92px}.hit{outline:2px solid var(--acc);outline-offset:2px}#amb{display:flex;gap:8px;padding:10px 14px 0;max-width:640px;margin:0 auto}#amb button{flex:1;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--mut);font:700 15px system-ui,sans-serif}#amb button.on{background:var(--acc);color:#000;border-color:var(--acc)}</style>
 </head>
 <body>
 <header>
@@ -51,6 +51,7 @@ details summary{cursor:pointer;font-weight:600;padding:2px 0 10px}.body ul{margi
 <div id="sr" hidden><input id="si" type="search" placeholder="Buscar: cable, caudal, RITE, split…" autocomplete="off"><div id="sl"></div></div>
 <main id="app"></main>
 <nav id="nav"></nav>
+<script src="hospital.js"></script>
 <script>
 const N=(a)=>a.map(x=>({v:x[0],l:x[1]}));
 const S={
@@ -254,6 +255,7 @@ ex('split para un salón de 25 m²',['<b>Qué buscamos:</b> elegir el split de u
 ]};
 S.nor.b.push({t:'norm',title:'Climatización · RITE y gases fluorados',pts:['El RITE (RD 1027/2007) regula la climatización y la ventilación de los edificios. La instalación y el mantenimiento los hacen empresas habilitadas.','Confort en verano: entre 23 y 25 °C y del 45 al 60 % de humedad relativa. En invierno: entre 21 y 23 °C y del 40 al 60 %.','Ventilación: se exige aire exterior filtrado según la categoría de calidad del aire interior, de IDA 1 a IDA 4. La tabla está en la pestaña Climatización.','Documentación según la potencia térmica nominal: menos de 5 kW no hay que presentar documentación, de 5 a 70 kW memoria técnica y más de 70 kW proyecto.','Manipular refrigerantes (cargar, recuperar, buscar fugas) exige certificado profesional y empresa habilitada. El gas no se ventea nunca a la atmósfera.','El Reglamento (UE) 2024/573 es el marco europeo de los gases fluorados. En España se está sustituyendo el RD 115/2017 por un real decreto nuevo (en tramitación en noviembre de 2026): mira en el BOE si ya está publicado y qué certificados exige.','Los equipos con gases fluorados llevan registro y revisiones de fugas según su carga, medida en toneladas de CO₂ equivalente.'],links:[['Texto completo RITE (BOE)','https://www.boe.es/buscar/act.php?id=BOE-A-2007-15820'],['Reglamento (UE) 2024/573 (EUR-Lex)','https://eur-lex.europa.eu/eli/reg/2024/573/oj']],note:'Resúmenes orientativos hechos para consulta rápida. Ante una duda legal, manda siempre el texto oficial.'});
 {const cp={...S};['fon','cal','cli','ele','nor','ren'].forEach(k=>{delete S[k];S[k]=cp[k]})}
+const HO=typeof HOSP!=='undefined'?HOSP:{};Object.assign(S,HO);['fon','cal','cli','ele','nor','ren'].forEach(k=>S[k].a='viv');Object.values(HO).forEach(x=>x.a='hos');
 const n=x=>isFinite(x)?(Math.round(x*100)/100).toLocaleString('es-ES'):'—';
 let cur='fon';
 const app=document.getElementById('app'),nav=document.getElementById('nav');
@@ -276,7 +278,11 @@ function show(k,g){
  app.querySelectorAll('.card[data-c]').forEach(calc);
  nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t==k));
  window.scrollTo(0,0)}
-nav.innerHTML=Object.keys(S).map(k=>`<button data-t="${k}"><span>${S[k].i}</span>${S[k].n}</button>`).join('');
+let modo='viv';
+function setModo(m){modo=m;nav.innerHTML=Object.keys(S).filter(k=>S[k].a===m).map(k=>`<button data-t="${k}"><span>${S[k].i}</span>${S[k].n}</button>`).join('');document.querySelectorAll('#amb button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
+document.querySelector('header').insertAdjacentHTML('afterend','<div id="amb"><button data-m="viv">🏠 Vivienda</button><button data-m="hos">🏥 Hospital</button></div>');
+document.getElementById('amb').onclick=e=>{const b=e.target.closest('button');if(b){setModo(b.dataset.m);show(Object.keys(S).find(k=>S[k].a===b.dataset.m))}};
+setModo('viv');
 nav.onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
 app.addEventListener('input',e=>{const c=e.target.closest('.card[data-c]');if(c)calc(c)});
 app.addEventListener('click',e=>{const b=e.target.closest('.chips button');if(b)show(cur,b.dataset.g)});show('fon');
@@ -287,7 +293,7 @@ function buscar(q){const w=nz(q).split(/\s+/).filter(Boolean);if(!w.length)retur
 const bsr=document.getElementById('sr'),bsi=document.getElementById('si'),bsl=document.getElementById('sl');
 document.getElementById('sb').onclick=()=>{bsr.hidden=!bsr.hidden;if(!bsr.hidden){bsi.value='';bsl.innerHTML='';window.scrollTo(0,0);bsi.focus()}};
 bsi.oninput=()=>{const r=buscar(bsi.value);bsl.innerHTML=bsi.value.trim()?(r.length?r.map(e=>`<button data-k="${e.k}" data-i="${e.i}"><small>${S[e.k].i} ${S[e.k].n} › ${gn(S[e.k].b[e.i])}</small>${e.t}</button>`).join(''):'<p class="note">Sin resultados.</p>'):''};
-bsl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,bl=S[k].b[+b.dataset.i];show(k,gn(bl));bsr.hidden=true;const c=[...app.querySelectorAll('.card')].find(x=>x.querySelector('h3')&&x.querySelector('h3').textContent===bl.title);if(c){c.scrollIntoView({block:'start'});c.classList.add('hit');setTimeout(()=>c.classList.remove('hit'),2200)}};
+bsl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,bl=S[k].b[+b.dataset.i];setModo(S[k].a);show(k,gn(bl));bsr.hidden=true;const c=[...app.querySelectorAll('.card')].find(x=>x.querySelector('h3')&&x.querySelector('h3').textContent===bl.title);if(c){c.scrollIntoView({block:'start'});c.classList.add('hit');setTimeout(()=>c.classList.remove('hit'),2200)}};
 </script>
 <script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});</script></body>
 </html>
