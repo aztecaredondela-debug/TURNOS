@@ -147,8 +147,15 @@
       "oficios": {
         "tel": {
           ".read": "auth != null && root.child('miembros').child(auth.uid).exists()",
-          ".write": "auth != null && root.child('miembros').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
           ".validate": "newData.isString() && newData.val().matches(/^[0-9]{9,15}$/)"
+        },
+        "grupos": {
+          ".read": "auth != null && root.child('miembros').child(auth.uid).exists()",
+          "$g": {
+            ".write": "auth != null && root.child('admins').child(auth.uid).exists() && newData.exists()",
+            ".validate": "$g.matches(/^[a-z0-9]{1,20}$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+          }
         }
       }
     },
@@ -259,6 +266,74 @@
           ".validate": false
         },
         "pintura": {
+          ".validate": true
+        },
+        "desc": {
+          ".validate": true
+        },
+        "cant": {
+          ".validate": true
+        },
+        "autor": {
+          ".validate": true
+        },
+        "t": {
+          ".validate": true
+        },
+        "estado": {
+          ".validate": true
+        },
+        "rec": {
+          ".validate": "newData.hasChildren(['por','t'])"
+        }
+      }
+    },
+    "catalogo": {
+      ".read": "auth != null && root.child('miembros').child(auth.uid).exists()",
+      "$id": {
+        ".write": "auth != null && root.child('miembros').child(auth.uid).exists() && newData.exists() && (!data.exists() || (newData.child('autor').val() === data.child('autor').val() && newData.child('t').val() === data.child('t').val() && newData.child('grupo').val() === data.child('grupo').val()))",
+        ".validate": "newData.hasChildren(['grupo','nombre','autor','t']) && newData.child('grupo').isString() && newData.child('grupo').val().matches(/^[a-z0-9]{1,20}$/) && newData.child('nombre').isString() && newData.child('nombre').val().length >= 1 && newData.child('nombre').val().length <= 60 && (!newData.child('num').exists() || (newData.child('num').isString() && newData.child('num').val().matches(/^([0-9]{6}|[0-9]{8})$/))) && (!newData.child('marca').exists() || (newData.child('marca').isString() && newData.child('marca').val().length <= 40)) && (!newData.child('ubic').exists() || (newData.child('ubic').isString() && newData.child('ubic').val().length <= 60)) && newData.child('autor').isString() && newData.child('autor').val().length >= 1 && newData.child('autor').val().length <= 40 && newData.child('t').isNumber() && (data.exists() || newData.child('t').val() === now)",
+        "$o": {
+          ".validate": false
+        },
+        "grupo": {
+          ".validate": true
+        },
+        "nombre": {
+          ".validate": true
+        },
+        "num": {
+          ".validate": true
+        },
+        "marca": {
+          ".validate": true
+        },
+        "ubic": {
+          ".validate": true
+        },
+        "autor": {
+          ".validate": true
+        },
+        "t": {
+          ".validate": true
+        },
+        "baja": {
+          ".validate": "newData.hasChildren(['por','t'])"
+        }
+      }
+    },
+    "pedidosCatalogo": {
+      ".read": "auth != null && root.child('miembros').child(auth.uid).exists()",
+      "$id": {
+        ".write": "auth != null && root.child('miembros').child(auth.uid).exists() && newData.exists() && (!data.exists() || (newData.child('art').val() === data.child('art').val() && newData.child('grupo').val() === data.child('grupo').val() && newData.child('desc').val() === data.child('desc').val() && newData.child('cant').val() === data.child('cant').val() && newData.child('autor').val() === data.child('autor').val() && newData.child('t').val() === data.child('t').val()))",
+        ".validate": "newData.hasChildren(['art','grupo','desc','cant','autor','t','estado']) && newData.child('art').isString() && newData.child('art').val().length >= 1 && newData.child('art').val().length <= 40 && newData.child('grupo').isString() && newData.child('grupo').val().matches(/^[a-z0-9]{1,20}$/) && newData.child('desc').isString() && newData.child('desc').val().length >= 1 && newData.child('desc').val().length <= 250 && newData.child('cant').isNumber() && newData.child('cant').val() >= 1 && newData.child('cant').val() <= 99 && newData.child('autor').isString() && newData.child('autor').val().length >= 1 && newData.child('autor').val().length <= 40 && newData.child('t').isNumber() && (newData.child('estado').val() === 'pedido' || newData.child('estado').val() === 'recibido') && (data.exists() || newData.child('t').val() === now)",
+        "$o": {
+          ".validate": false
+        },
+        "art": {
+          ".validate": true
+        },
+        "grupo": {
           ".validate": true
         },
         "desc": {

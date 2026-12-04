@@ -3,9 +3,9 @@
 button,input,select,textarea{font:inherit;color:#fff;background:rgba(255,255,255,.08);border:1px solid var(--ln);border-radius:12px;padding:10px}button{cursor:pointer}.tabs,.sub{display:flex;gap:8px;margin:10px 0}.tabs button,.sub button{flex:1;font-weight:700}.on{background:var(--c)!important;color:#000!important;border-color:var(--c)!important}
 #aviso{background:rgba(255,159,67,.15);border:1px solid #ff9f43;border-radius:12px;padding:10px}.nota{font-size:.8rem;color:var(--mu)}#form{display:grid;gap:8px;margin:10px 0}#form .fila{display:flex;gap:8px}#form .fila>*{flex:1}#txt{min-height:90px}
 .card{background:rgba(255,255,255,.07);border:1px solid var(--ln);border-radius:14px;padding:12px;margin:8px 0}.card.oc{opacity:.55;border-style:dashed}.cab{display:flex;justify-content:space-between;gap:8px}.card p{margin:.4em 0;white-space:pre-wrap}.card small{color:var(--mu)}.u{font-size:.8rem;padding:2px 8px;border-radius:99px;background:#444}.u.a{background:#c0392b}.u.m{background:#b9770e}.u.b{background:#1e8449}
-.acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.acc button{padding:6px 10px;font-size:.85rem}.acc .f{margin-left:auto}.vacio{color:var(--mu);text-align:center}#avisar{width:100%;background:#25d366;color:#000;font-weight:700;border:0}.lin{display:flex;gap:8px;align-items:center;margin:6px 0}.lin span{flex:1}.lin input{width:70px}h3{margin:16px 0 4px}.env{font-weight:800;background:#fbbf24;color:#000;border-radius:99px;padding:2px 10px;white-space:nowrap;height:fit-content}.yaped{background:rgba(255,159,67,.18);border:1px solid #ff9f43;border-radius:10px;padding:6px 8px;font-size:.85rem}#pfg{display:grid;gap:8px;margin-top:8px}#pfg .fila{display:flex;gap:8px}#pfg .fila>*{flex:1;min-width:0}</style></head>
+.acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.acc button{padding:6px 10px;font-size:.85rem}.acc .f{margin-left:auto}.vacio{color:var(--mu);text-align:center}#avisar{width:100%;background:#25d366;color:#000;font-weight:700;border:0}.lin{display:flex;gap:8px;align-items:center;margin:6px 0}.lin span{flex:1}.lin input{width:70px}h3{margin:16px 0 4px}.env{font-weight:800;background:#fbbf24;color:#000;border-radius:99px;padding:2px 10px;white-space:nowrap;height:fit-content}.yaped{background:rgba(255,159,67,.18);border:1px solid #ff9f43;border-radius:10px;padding:6px 8px;font-size:.85rem}#pfg,#gfg{display:grid;gap:8px;margin-top:8px}#pfg .fila,#gfg .fila{display:flex;gap:8px}#pfg .fila>*,#gfg .fila>*{flex:1;min-width:0}#agr{flex-wrap:wrap}#agr button{flex:0 0 auto}</style></head>
 <body><main><p><a href="index.html">‹ Volver al inicio</a></p><h1>🧱 Oficios varios</h1>
-<div class="tabs"><button class="on" data-tab="com">Comunicaciones</button><button data-tab="ped">Pedidos</button><button data-tab="pin">Pinturas</button></div>
+<div class="tabs"><button class="on" data-tab="com">Comunicaciones</button><button data-tab="ped">Pedidos</button><button data-tab="pin">Artículos</button></div>
 <p id="aviso" hidden></p>
 <script>setTimeout(function(){if(window.__MOD)return;var a=document.getElementById("aviso");a.hidden=false;a.textContent=location.protocol==="file:"?"Esta página no funciona abierta como archivo del ordenador: el navegador bloquea sus scripts. Ábrela desde GitHub Pages o desde un servidor local.":"No se pudo cargar la página. Recarga o revisa la conexión."},1500)</script>
 <div id="vCom"><p class="nota">⚠️ No escribas nombres ni datos de pacientes. Todo mensaje queda registrado con tu nombre, fecha y hora.</p>
@@ -19,7 +19,8 @@ button,input,select,textarea{font:inherit;color:#fff;background:rgba(255,255,255
 <div id="pnuevo" hidden class="card"><b>Artículo nuevo <span id="pnn"></span></b><input id="pnd" maxlength="80" placeholder="Descripción" style="width:100%;margin:6px 0"><div class="fila" style="display:flex;gap:8px"><select id="pnc" style="flex:1"></select><button id="padd" class="on">Añadir al pedido</button></div></div>
 <h3>Pedido actual</h3><div id="pcesta"></div><input id="pzona" maxlength="60" placeholder="Zona o destino (planta, taller…)" style="width:100%;margin:6px 0"><button id="penv" hidden class="on" style="width:100%">📲 Enviar al encargado</button>
 <h3>Últimos pedidos</h3><div id="phist"></div></div>
-<div id="vPin" hidden><p class="nota">Cada envase es una pintura distinta: 15 L y 750 ml se dan de alta por separado, para que nadie pida el formato equivocado.</p>
+<div id="vPin" hidden><div id="agr" class="sub"></div>
+<div id="vPinturas"><p class="nota">Cada envase es una pintura distinta: 15 L y 750 ml se dan de alta por separado, para que nadie pida el formato equivocado.</p>
 <h3>Pendientes de llegar</h3><div id="ppend"></div>
 <button id="pnew" class="on" style="width:100%;margin-top:12px">➕ Nueva pintura</button>
 <div id="pform" hidden class="card"><b id="ftit">Nueva pintura</b>
@@ -27,5 +28,13 @@ button,input,select,textarea{font:inherit;color:#fff;background:rgba(255,255,255
 <div class="fila"><input id="fQ" maxlength="8" placeholder="Envase * (ej.: 15)" inputmode="decimal"><select id="fU"></select></div><input id="fM" maxlength="40" placeholder="Marca (opcional)"><div class="fila"><select id="fT"></select><select id="fA"></select></div><input id="fX" maxlength="60" placeholder="Dónde está guardada (opcional)">
 <div class="fila"><button id="fS" class="on">Guardar</button><button id="fK">Cancelar</button></div></div></div>
 <h3>Todas las pinturas</h3><input id="pbq" placeholder="Buscar por RAL, código, color, marca o envase…" inputmode="search" style="width:100%"><div id="pblist"></div>
-<button id="pbajas" hidden style="width:100%;margin-top:8px"></button></div></main>
-<script type="module" src="oficios.js?v=2"></script></body></html>
+<button id="pbajas" hidden style="width:100%;margin-top:8px"></button></div>
+<div id="vGen" hidden><p class="nota" id="gnota"></p>
+<h3>Pendientes de llegar</h3><div id="gpend"></div>
+<button id="gnew" class="on" style="width:100%;margin-top:12px"></button>
+<div id="gform" hidden class="card"><b id="gtit">Nuevo artículo</b>
+<div id="gfg"><input id="gN" maxlength="60" placeholder="Nombre o modelo *"><input id="gC" maxlength="8" placeholder="Nº de artículo del almacén (6 u 8 cifras, opcional)" inputmode="numeric"><input id="gM" maxlength="40" placeholder="Marca (opcional)"><input id="gX" maxlength="60" placeholder="Dónde está guardado (opcional)">
+<div class="fila"><button id="gS" class="on">Guardar</button><button id="gK">Cancelar</button></div></div></div>
+<h3 id="gtodos">Todos los artículos</h3><input id="gbq" placeholder="Buscar por nombre, número, marca o ubicación…" inputmode="search" style="width:100%"><div id="gblist"></div>
+<button id="gbajas" hidden style="width:100%;margin-top:8px"></button></div></div></main>
+<script type="module" src="oficios.js?v=3"></script></body></html>

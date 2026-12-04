@@ -14,7 +14,7 @@ Web estática (GitHub Pages) + Firebase Realtime Database.
 
 ## Estructura
 - `index.html`: pantalla de inicio con las tarjetas (Técnica, Turnos, Cursos, Combustible, Electromecánica y Oficios varios) y el bloque de avisos del BOE. Es la página que se abre al entrar.
-- `oficios.html` + `oficios.js` + `oficios-util.js`: Oficios varios. Comunicaciones (relevos e incidencias), Pedidos al almacén y **Pinturas** (catálogo con RAL, código y envase, y control de lo ya pedido). Pruebas: `node tests/guia.js` y `node tests/oficios-pinturas.mjs`.
+- `oficios.html` + `oficios.js` + `oficios-util.js`: Oficios varios. Comunicaciones (relevos e incidencias), Pedidos al almacén y **Artículos** (antes «Pinturas»), con subgrupos: Pinturas (catálogo con RAL, código y envase), Camas, Sofás, Sillas de ruedas, Consumibles y los que añada el administrador con «➕ Grupo». Cada uno tiene control de lo ya pedido. Pruebas: `node tests/guia.js`, `node tests/oficios-pinturas.mjs` y `node tests/oficios-articulos.mjs`.
 - `turnos.html` + `app.js`: la app de turnos de siempre (antes era `index.html`). Los datos de Firebase y del móvil no cambian.
 - `cursos.html` + `cursos.js`: pestaña Cursos, ahora en página propia (mismos datos `cursos/` de Firebase, mismo acceso con el código del equipo).
 - `combustible.html`: Combustible en página propia, abierta a todos (no usa Firebase).
@@ -35,6 +35,11 @@ Web estática (GitHub Pages) + Firebase Realtime Database.
 - `ausencias/{fecha}/{id}`: código del tipo de ausencia (`V` vacaciones, `B` baja, `LD` libre disposición, `FA` familiar, `MA` maternidad/paternidad, `OT` otros). Los tipos se definen en `TIPOS_AUS` de `ciclo.js`
 - `pinturas/{id}`: catálogo de pinturas de Oficios varios. nombre, ral (`RAL 0000`), codigo, marca, tipo, acabado, ubic, **fq y fu** (tamaño y unidad del envase: `L`, `ml`, `kg` o `g`; cada envase es una pintura distinta), autor, t. `baja` (por, t) la oculta sin borrarla. Obligatorio nombre, envase y RAL o código.
 - `pedidosPintura/{id}`: pintura (id), desc (texto con el envase), cant, autor, t, estado (`pedido` o `recibido`), rec (por, t). Mientras esté en `pedido`, el resto ve «ya pedida» en esa pintura. Las reglas no dejan borrar ni cambiar lo ya pedido.
+- `catalogo/{id}`: artículos de los grupos que no son pintura (Camas, Sofás, Sillas de ruedas, Consumibles…). grupo (clave: `camas`, `sofas`, `sillas`, `consumibles` o la de un grupo creado), nombre, num (nº de almacén de 6 u 8 cifras, opcional), marca, ubic, autor, t. `baja` (por, t) lo oculta sin borrarlo.
+- `pedidosCatalogo/{id}`: art (id), grupo, desc, cant, autor, t, estado (`pedido` o `recibido`), rec (por, t). Igual que `pedidosPintura`: mientras esté en `pedido`, el resto ve «ya pedido».
+- `config/oficios/grupos/{clave}`: nombre de los grupos de artículos creados por el administrador (los 5 de serie están en `GRUPOS_ART` de `oficios-util.js`).
+- `config/oficios/tel`: teléfono del encargado.
+- `admins/{uid}`: `true`. Se crea a mano en la consola de Firebase. Solo estos dispositivos pueden guardar el nº del encargado y crear grupos de artículos. Si el administrador intenta hacerlo sin tenerlo, la app le muestra el nodo exacto que debe crear. El uid es por navegador/dispositivo: si borra los datos del navegador o entra desde otro aparato, hay que dar de alta el nuevo.
 - `festivos/{fecha}`: texto del festivo (`F`, `F(SAB)`...)
 - `cursos/{id}`: nombre, texto (las respuestas), t. Los edita el administrador; los ven todos.
 - `chat/{id}`: autor, texto, t (hora en milisegundos)

@@ -31,3 +31,24 @@ export const buscarPintura = (pin, q, verBajas = false) => {
     .sort((a, b) => sinTildes(a[1].nombre).localeCompare(sinTildes(b[1].nombre), "es") || baseEnvase(a[1].fq, a[1].fu) - baseEnvase(b[1].fq, b[1].fu));
 };
 export const pedidosAbiertos = (pp, id) => Object.entries(pp).filter(([, o]) => o.pintura === id && o.estado === "pedido").sort((a, b) => b[1].t - a[1].t);
+
+// ---------- Artículos por grupos (Pinturas, Camas, Sofás…)
+// Pinturas conserva su propio catálogo (pinturas/). El resto de grupos comparten catalogo/{id} con el campo grupo.
+export const GRUPOS_ART = [["pinturas", "Pinturas"], ["camas", "Camas"], ["sofas", "Sofás"], ["sillas", "Sillas de ruedas"], ["consumibles", "Consumibles"]];
+export const slugGrupo = n => sinTildes(n).replace(/[^a-z0-9]/g, "").slice(0, 20);
+export const gruposArt = extra => {
+  const base = GRUPOS_ART.map(([k, n]) => ({ k, n })), ks = new Set(base.map(g => g.k));
+  const ex = Object.entries(extra || {}).filter(([k, n]) => !ks.has(k) && typeof n === "string" && n).map(([k, n]) => ({ k, n }))
+    .sort((a, b) => sinTildes(a.n).localeCompare(sinTildes(b.n), "es"));
+  return [...base, ...ex];
+};
+export const claveArt = a => [a.grupo || "", sinTildes(a.nombre || ""), a.num || "", sinTildes(a.marca || "")].join("|");
+export const descArt = a => [a.nombre, a.num && "nº " + a.num, a.marca].filter(Boolean).join(" · ");
+export const msgArt = (a, grupo, cant, quien, t) => `Pedido de ${grupo}\n${cant} × ${descArt(a)}\nPide: ${quien}, ${tiempo(t)}`;
+export const buscarArt = (cat, grupo, q, verBajas = false) => {
+  const ws = sinTildes(String(q).trim()).split(/\s+/).filter(Boolean);
+  return Object.entries(cat).filter(([, a]) => a.grupo === grupo && (verBajas || !a.baja) &&
+    ws.every(w => sinTildes([a.nombre, a.num, a.marca, a.ubic].filter(Boolean).join(" ")).includes(w)))
+    .sort((a, b) => sinTildes(a[1].nombre).localeCompare(sinTildes(b[1].nombre), "es"));
+};
+export const pedidosAbiertosArt = (pc, id) => Object.entries(pc).filter(([, o]) => o.art === id && o.estado === "pedido").sort((a, b) => b[1].t - a[1].t);
