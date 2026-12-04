@@ -13,7 +13,8 @@ Web estática (GitHub Pages) + Firebase Realtime Database.
 6. En Authentication > Settings > Dominios autorizados, añade `TU_USUARIO.github.io`.
 
 ## Estructura
-- `index.html`: pantalla de inicio con cuatro tarjetas (Técnica, Turnos, Cursos, Combustible). Es la página que se abre al entrar.
+- `index.html`: pantalla de inicio con las tarjetas (Técnica, Turnos, Cursos, Combustible, Electromecánica y Oficios varios) y el bloque de avisos del BOE. Es la página que se abre al entrar.
+- `oficios.html` + `oficios.js` + `oficios-util.js`: Oficios varios. Comunicaciones (relevos e incidencias), Pedidos al almacén y **Pinturas** (catálogo con RAL, código y envase, y control de lo ya pedido). Pruebas: `node tests/guia.js` y `node tests/oficios-pinturas.mjs`.
 - `turnos.html` + `app.js`: la app de turnos de siempre (antes era `index.html`). Los datos de Firebase y del móvil no cambian.
 - `cursos.html` + `cursos.js`: pestaña Cursos, ahora en página propia (mismos datos `cursos/` de Firebase, mismo acceso con el código del equipo).
 - `combustible.html`: Combustible en página propia, abierta a todos (no usa Firebase).
@@ -32,6 +33,8 @@ Web estática (GitHub Pages) + Firebase Realtime Database.
 - `notas/{fecha}/{id}`: texto
 - `cambios/{fecha}/{id}`: turno resultante tras un cambio (`LC` = libre por cambio)
 - `ausencias/{fecha}/{id}`: código del tipo de ausencia (`V` vacaciones, `B` baja, `LD` libre disposición, `FA` familiar, `MA` maternidad/paternidad, `OT` otros). Los tipos se definen en `TIPOS_AUS` de `ciclo.js`
+- `pinturas/{id}`: catálogo de pinturas de Oficios varios. nombre, ral (`RAL 0000`), codigo, marca, tipo, acabado, ubic, **fq y fu** (tamaño y unidad del envase: `L`, `ml`, `kg` o `g`; cada envase es una pintura distinta), autor, t. `baja` (por, t) la oculta sin borrarla. Obligatorio nombre, envase y RAL o código.
+- `pedidosPintura/{id}`: pintura (id), desc (texto con el envase), cant, autor, t, estado (`pedido` o `recibido`), rec (por, t). Mientras esté en `pedido`, el resto ve «ya pedida» en esa pintura. Las reglas no dejan borrar ni cambiar lo ya pedido.
 - `festivos/{fecha}`: texto del festivo (`F`, `F(SAB)`...)
 - `cursos/{id}`: nombre, texto (las respuestas), t. Los edita el administrador; los ven todos.
 - `chat/{id}`: autor, texto, t (hora en milisegundos)
