@@ -215,7 +215,7 @@
       ".read": "auth != null && root.child('miembros').child(auth.uid).exists()",
       "$id": {
         ".write": "auth != null && root.child('miembros').child(auth.uid).exists() && newData.exists() && (!data.exists() || (newData.child('autor').val() === data.child('autor').val() && newData.child('t').val() === data.child('t').val()))",
-        ".validate": "newData.hasChildren(['nombre','fq','fu','autor','t']) && newData.child('nombre').isString() && newData.child('nombre').val().length >= 1 && newData.child('nombre').val().length <= 60 && (!newData.child('ral').exists() || (newData.child('ral').isString() && newData.child('ral').val().matches(/^RAL [0-9]{4}$/))) && (newData.child('ral').exists() || newData.child('codigo').exists()) && (!newData.child('codigo').exists() || (newData.child('codigo').isString() && newData.child('codigo').val().length <= 30)) && (!newData.child('marca').exists() || (newData.child('marca').isString() && newData.child('marca').val().length <= 40)) && (!newData.child('tipo').exists() || (newData.child('tipo').isString() && newData.child('tipo').val().length <= 30)) && (!newData.child('acabado').exists() || (newData.child('acabado').isString() && newData.child('acabado').val().length <= 20)) && (!newData.child('ubic').exists() || (newData.child('ubic').isString() && newData.child('ubic').val().length <= 60)) && newData.child('fq').isNumber() && newData.child('fq').val() > 0 && newData.child('fq').val() <= 100000 && newData.child('fu').isString() && newData.child('fu').val().matches(/^(L|ml|kg|g)$/) && newData.child('autor').isString() && newData.child('autor').val().length >= 1 && newData.child('autor').val().length <= 40 && newData.child('t').isNumber() && (data.exists() || newData.child('t').val() === now)",
+        ".validate": "newData.hasChildren(['nombre','fq','fu','autor','t']) && newData.child('nombre').isString() && newData.child('nombre').val().length >= 1 && newData.child('nombre').val().length <= 60 && (!newData.child('ral').exists() || (newData.child('ral').isString() && newData.child('ral').val().matches(/^RAL [0-9]{4}$/))) && (newData.child('ral').exists() || newData.child('codigo').exists()) && (!newData.child('codigo').exists() || (newData.child('codigo').isString() && newData.child('codigo').val().length <= 30)) && (!newData.child('marca').exists() || (newData.child('marca').isString() && newData.child('marca').val().length <= 40)) && (!newData.child('tipo').exists() || (newData.child('tipo').isString() && newData.child('tipo').val().length <= 30)) && (!newData.child('acabado').exists() || (newData.child('acabado').isString() && newData.child('acabado').val().length <= 20)) && (!newData.child('ubic').exists() || (newData.child('ubic').isString() && newData.child('ubic').val().length <= 60)) && newData.child('fq').isNumber() && newData.child('fq').val() > 0 && newData.child('fq').val() <= 100000 && newData.child('fu').isString() && newData.child('fu').val().matches(/^(L|ml|kg|g)$/) && newData.child('autor').isString() && newData.child('autor').val().length >= 1 && newData.child('autor').val().length <= 40 && newData.child('t').isNumber() && (data.exists() || newData.child('t').val() === now) && (!newData.child('min').exists() || (newData.child('min').isNumber() && newData.child('min').val() >= 0 && newData.child('min').val() <= 9999 && newData.child('min').val() % 1 === 0)) && (!newData.child('stock').exists() || (newData.child('stock').isNumber() && newData.child('stock').val() >= 0 && newData.child('stock').val() <= 9999 && newData.child('stock').val() % 1 === 0))",
         "$o": {
           ".validate": false
         },
@@ -253,6 +253,15 @@
           ".validate": true
         },
         "baja": {
+          ".validate": "newData.hasChildren(['por','t'])"
+        },
+        "min": {
+          ".validate": true
+        },
+        "stock": {
+          ".validate": true
+        },
+        "stk": {
           ".validate": "newData.hasChildren(['por','t'])"
         }
       }
@@ -292,7 +301,7 @@
       ".read": "auth != null && root.child('miembros').child(auth.uid).exists()",
       "$id": {
         ".write": "auth != null && root.child('miembros').child(auth.uid).exists() && newData.exists() && (!data.exists() || (newData.child('autor').val() === data.child('autor').val() && newData.child('t').val() === data.child('t').val() && newData.child('grupo').val() === data.child('grupo').val()))",
-        ".validate": "newData.hasChildren(['grupo','nombre','autor','t']) && newData.child('grupo').isString() && newData.child('grupo').val().matches(/^[a-z0-9]{1,20}$/) && newData.child('nombre').isString() && newData.child('nombre').val().length >= 1 && newData.child('nombre').val().length <= 60 && (!newData.child('num').exists() || (newData.child('num').isString() && newData.child('num').val().matches(/^([0-9]{6}|[0-9]{8})$/))) && (!newData.child('marca').exists() || (newData.child('marca').isString() && newData.child('marca').val().length <= 40)) && (!newData.child('ubic').exists() || (newData.child('ubic').isString() && newData.child('ubic').val().length <= 60)) && newData.child('autor').isString() && newData.child('autor').val().length >= 1 && newData.child('autor').val().length <= 40 && newData.child('t').isNumber() && (data.exists() || newData.child('t').val() === now)",
+        ".validate": "newData.hasChildren(['grupo','nombre','autor','t']) && newData.child('grupo').isString() && newData.child('grupo').val().matches(/^[a-z0-9]{1,20}$/) && newData.child('nombre').isString() && newData.child('nombre').val().length >= 1 && newData.child('nombre').val().length <= 60 && (!newData.child('num').exists() || (newData.child('num').isString() && newData.child('num').val().matches(/^([0-9]{6}|[0-9]{8})$/))) && (!newData.child('marca').exists() || (newData.child('marca').isString() && newData.child('marca').val().length <= 40)) && (!newData.child('ubic').exists() || (newData.child('ubic').isString() && newData.child('ubic').val().length <= 60)) && newData.child('autor').isString() && newData.child('autor').val().length >= 1 && newData.child('autor').val().length <= 40 && newData.child('t').isNumber() && (data.exists() || newData.child('t').val() === now) && (!newData.child('min').exists() || (newData.child('min').isNumber() && newData.child('min').val() >= 0 && newData.child('min').val() <= 9999 && newData.child('min').val() % 1 === 0)) && (!newData.child('stock').exists() || (newData.child('stock').isNumber() && newData.child('stock').val() >= 0 && newData.child('stock').val() <= 9999 && newData.child('stock').val() % 1 === 0))",
         "$o": {
           ".validate": false
         },
@@ -318,6 +327,15 @@
           ".validate": true
         },
         "baja": {
+          ".validate": "newData.hasChildren(['por','t'])"
+        },
+        "min": {
+          ".validate": true
+        },
+        "stock": {
+          ".validate": true
+        },
+        "stk": {
           ".validate": "newData.hasChildren(['por','t'])"
         }
       }

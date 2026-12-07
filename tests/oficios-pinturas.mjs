@@ -17,7 +17,7 @@ const $ = id => els[id] ?? (els[id] = mk(id));
 t("lista inicial: 2 pinturas demo (15 L y 750 ml)", $("pblist").children.length === 2);
 t("pendientes de llegar: 1", $("ppend").children.length === 1);
 // alta nueva
-Object.assign($("fN"), { value: "Gris oscuro" }); $("fR").value = "ral 7016"; $("fQ").value = "5"; $("fU").value = "L";
+$("fMin").value = "2"; $("fStk").value = "6"; Object.assign($("fN"), { value: "Gris oscuro" }); $("fR").value = "ral 7016"; $("fQ").value = "5"; $("fU").value = "L";
 await $("fS").onclick();
 t("alta: ahora 3 pinturas", $("pblist").children.length === 3);
 // duplicado (misma pintura y mismo envase, escrito como 5000 ml)

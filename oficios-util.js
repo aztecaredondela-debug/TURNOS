@@ -23,7 +23,7 @@ const baseEnvase = (q, u) => Math.round(q * UNI[u]);
 export const claveEnvase = (q, u) => UBASE[u] + ":" + baseEnvase(q, u);
 export const clavePintura = p => [sinTildes(p.nombre || ""), p.ral || "", sinTildes(p.codigo || ""), sinTildes(p.marca || ""), sinTildes(p.acabado || ""), claveEnvase(p.fq, p.fu)].join("|");
 export const descPintura = p => [p.nombre, p.ral, p.codigo && "cód. " + p.codigo, p.marca, p.acabado].filter(Boolean).join(" · ") + " · ENVASE " + fmtEnvase(p.fq, p.fu);
-export const msgPintura = (p, cant, quien, t) => `Pedido de pintura\n${cant} × ${descPintura(p)}\nPide: ${quien}, ${tiempo(t)}`;
+export const msgPintura = (p, cant, quien, t, extra) => `Pedido de pintura\n${cant} × ${descPintura(p)}\nPide: ${quien}, ${tiempo(t)}` + (extra ? "\n" + extra : "");
 export const buscarPintura = (pin, q, verBajas = false) => {
   const ws = sinTildes(String(q).trim()).split(/\s+/).filter(Boolean);
   return Object.entries(pin).filter(([, p]) => (verBajas || !p.baja) &&
@@ -44,7 +44,7 @@ export const gruposArt = extra => {
 };
 export const claveArt = a => [a.grupo || "", sinTildes(a.nombre || ""), a.num || "", sinTildes(a.marca || "")].join("|");
 export const descArt = a => [a.nombre, a.num && "nº " + a.num, a.marca].filter(Boolean).join(" · ");
-export const msgArt = (a, grupo, cant, quien, t) => `Pedido de ${grupo}\n${cant} × ${descArt(a)}\nPide: ${quien}, ${tiempo(t)}`;
+export const msgArt = (a, grupo, cant, quien, t, extra) => `Pedido de ${grupo}\n${cant} × ${descArt(a)}\nPide: ${quien}, ${tiempo(t)}` + (extra ? "\n" + extra : "");
 export const buscarArt = (cat, grupo, q, verBajas = false) => {
   const ws = sinTildes(String(q).trim()).split(/\s+/).filter(Boolean);
   return Object.entries(cat).filter(([, a]) => a.grupo === grupo && (verBajas || !a.baja) &&
@@ -52,3 +52,11 @@ export const buscarArt = (cat, grupo, q, verBajas = false) => {
     .sort((a, b) => sinTildes(a[1].nombre).localeCompare(sinTildes(b[1].nombre), "es"));
 };
 export const pedidosAbiertosArt = (pc, id) => Object.entries(pc).filter(([, o]) => o.art === id && o.estado === "pedido").sort((a, b) => b[1].t - a[1].t);
+
+// ---------- Stock mínimo: el operario apunta cuántos quedan; al llegar al mínimo salta el aviso
+export const parseStock = v => { const s = String(v).trim(); return /^\d{1,4}$/.test(s) ? parseInt(s, 10) : null; };
+export const stockBajo = a => Number.isInteger(a.stock) && Number.isInteger(a.min) && a.stock <= a.min;
+export const sugerido = a => Math.max(a.min * 2 - a.stock, 1); // unidades para volver a tener el doble del mínimo
+export const avisoStock = a => `⚠️ Stock bajo: quedan ${a.stock} (mínimo ${a.min})`;
+export const bajosMinimo = (pin, cat) => [...Object.entries(pin).map(([id, a]) => ({ tipo: "pin", id, a })), ...Object.entries(cat).map(([id, a]) => ({ tipo: "cat", id, a }))]
+  .filter(x => !x.a.baja && stockBajo(x.a)).sort((p, q) => (p.a.stock - p.a.min) - (q.a.stock - q.a.min));

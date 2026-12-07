@@ -26,7 +26,7 @@ $("agr").children[1].onclick();
 t("Camas: se ve el grupo genérico y 1 artículo demo", $("vGen").hidden === false && $("vPinturas").hidden === true && $("gblist").children.length === 1);
 t("Camas no mezcla consumibles", !texto($("gblist")).includes("Guantes"));
 // alta
-$("gN").value = "Colchón antiescaras"; $("gC").value = "12345"; await $("gS").onclick();
+$("gMin").value = "1"; $("gStk").value = "3"; $("gN").value = "Colchón antiescaras"; $("gC").value = "12345"; await $("gS").onclick();
 t("número de almacén inválido se rechaza", alerts.some(a => a.includes("6 u 8 cifras")) && $("gblist").children.length === 1);
 $("gC").value = "654321"; await $("gS").onclick(); await esp();
 t("alta: ahora 2 en Camas", $("gblist").children.length === 2);
