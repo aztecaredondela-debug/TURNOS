@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """Descarga los precios del Ministerio para la provincia de Pontevedra (36) y los guarda en
 data/combustible-36.json con el formato que lee la pestaña Combustible. Reintenta si el servicio falla (503...)."""
-import http.client, json, os, sys, time, urllib.request, urllib.error
+import csv, datetime, hashlib, http.client, io, json, os, re, subprocess, sys, time, unicodedata
+import urllib.request, urllib.error
 
-BASE = "ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"
 PROVINCIA = "36"  # Pontevedra
-# El Ministerio ha movido el servicio a energia.serviciosmin.gob.es; el dominio antiguo se deja de respaldo.
-# Si el filtro por provincia viene vacío o falla, se descarga el listado nacional y se filtra aquí.
+GEOPORTAL_XLS = "https://geoportalgasolineras.es/resources/files/preciosEESS_es.xls"
+# API del Ministerio: dominio nuevo y antiguo. Si el filtro por provincia viene vacío o falla,
+# se prueba el listado nacional y se filtra aquí. Si la API no da nada, se usa el Excel del Geoportal.
 FUENTES = []
-for dominio in ("energia.serviciosmin.gob.es", "sedeaplicaciones.minetur.gob.es"):
-    FUENTES.append((f"https://{dominio}/{BASE}FiltroProvincia/{PROVINCIA}", False))
-    FUENTES.append((f"https://{dominio}/{BASE}", True))
+for dominio, ruta in (("energia.serviciosmin.gob.es", "ServiciosRestCarburantes"),
+                      ("sedeaplicaciones.minetur.gob.es", "ServiciosRESTCarburantes")):
+    base = f"https://{dominio}/{ruta}/PreciosCarburantes/EstacionesTerrestres/"
+    FUENTES.append((f"{base}FiltroProvincia/{PROVINCIA}", False))
+    FUENTES.append((base, True))
 SALIDA = os.path.join(os.path.dirname(__file__), "..", "data", "combustible-36.json")
 INTENTOS, ESPERA = 3, 10  # 3 intentos, esperando 10 s, 20 s...
 CONEXION, LIMITE = 20, 60  # segundos: espera de conexión y tiempo máximo por descarga
@@ -95,17 +98,134 @@ def descargar():
     return None
 
 
+def norm(t):
+    t = unicodedata.normalize("NFD", str(t if t is not None else "")).encode("ascii", "ignore").decode()
+    return " ".join(t.lower().split())
+
+
+def instalar(paquete):
+    try:
+        __import__(paquete)
+    except ImportError:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", paquete])
+
+
+def filas_excel(contenido):
+    """Lee el fichero del Geoportal sea XLS, XLSX o CSV y devuelve una lista de filas."""
+    if contenido[:4] == b"\xd0\xcf\x11\xe0":  # XLS clásico
+        instalar("xlrd")
+        import xlrd
+        hoja = xlrd.open_workbook(file_contents=contenido).sheet_by_index(0)
+        return [hoja.row_values(i) for i in range(hoja.nrows)]
+    if contenido[:2] == b"PK":  # XLSX
+        instalar("openpyxl")
+        import openpyxl
+        hoja = openpyxl.load_workbook(io.BytesIO(contenido), read_only=True, data_only=True).worksheets[0]
+        return [list(f) for f in hoja.iter_rows(values_only=True)]
+    try:
+        texto = contenido.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        texto = contenido.decode("latin-1")
+    return list(csv.reader(io.StringIO(texto), delimiter=";"))
+
+
+def desde_geoportal():
+    log("Probando el Excel de precios del Geoportal...")
+    try:
+        req = urllib.request.Request(GEOPORTAL_XLS, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/124.0 Safari/537.36"})
+        with urllib.request.urlopen(req, timeout=LIMITE) as r:
+            contenido = r.read()
+        log(f"Geoportal: {len(contenido) // 1024} KB descargados")
+        filas = filas_excel(contenido)
+    except Exception as ex:
+        log(f"Geoportal fallido: {type(ex).__name__}: {ex}")
+        return None
+
+    cab = None
+    for i, f in enumerate(filas[:15]):
+        celdas = [norm(c) for c in f]
+        if "provincia" in celdas and any("rotulo" in c for c in celdas):
+            cab = i
+            break
+    if cab is None:
+        log("Geoportal: no encuentro la cabecera. Primeras filas: " + repr(filas[:4])[:700])
+        return None
+    cols = [norm(c) for c in filas[cab]]
+
+    def col(*quiero, sin=()):
+        for i, c in enumerate(cols):
+            if all(q in c for q in quiero) and not any(x in c for x in sin):
+                return i
+        return None
+
+    ix = {"prov": col("provincia"), "mun": col("municipio"), "loc": col("localidad"),
+          "cp": col("postal") if col("postal") is not None else col("cp"),
+          "dir": col("direccion"), "lon": col("longitud"), "lat": col("latitud"),
+          "rot": col("rotulo"), "hor": col("horario"), "venta": col("tipo venta"),
+          "g95": col("gasolina 95", "e5", sin=("premium",)), "g98": col("gasolina 98", "e5"),
+          "diesel": col("gasoleo a", sin=("premium",)), "dieselp": col("gasoleo premium")}
+    if None in (ix["prov"], ix["rot"], ix["lat"], ix["lon"]) or all(ix[k] is None for k in ("g95", "diesel", "g98", "dieselp")):
+        log("Geoportal: faltan columnas. Cabecera encontrada: " + repr(filas[cab])[:700])
+        return None
+
+    def celda(f, k):
+        i = ix[k]
+        return f[i] if i is not None and i < len(f) else None
+
+    estaciones = []
+    for f in filas[cab + 1:]:
+        if "pontevedra" not in norm(celda(f, "prov")):
+            continue
+        lat, lon = num(celda(f, "lat")), num(celda(f, "lon"))
+        if lat is None or lon is None or abs(lat) > 90 or abs(lon) > 180:
+            continue
+        cp = celda(f, "cp")
+        cp = str(int(cp)).zfill(5) if isinstance(cp, float) else re.sub(r"\.0$", "", str(cp or "").strip())
+        txt = lambda k: str(celda(f, k) or "").strip()
+        rot, dire, mun = txt("rot").title(), txt("dir").title(), txt("mun").title()
+        est = {"id": hashlib.md5(f"{rot}|{dire}|{mun}|{cp}".encode()).hexdigest()[:8],
+               "rotulo": rot, "direccion": dire, "localidad": txt("loc").title(), "municipio": mun, "cp": cp,
+               "lat": lat, "lon": lon, "horario": txt("hor"), "restringida": txt("venta").upper() == "R"}
+        for clave in ("g95", "diesel", "g98", "dieselp"):
+            p = num(celda(f, clave))
+            if p and 0.3 < p < 5:
+                est[clave] = p
+        if any(k in est for k in ("g95", "diesel", "g98", "dieselp")):
+            estaciones.append(est)
+
+    if len(estaciones) < 50:
+        log(f"Geoportal: solo {len(estaciones)} gasolineras de Pontevedra con precio; no me fío. Cabecera: " + repr(filas[cab])[:500])
+        return None
+
+    fecha = None
+    for f in filas[:cab]:
+        for c in f:
+            m = re.search(r"\d{1,2}/\d{1,2}/\d{4}[ T]+\d{1,2}:\d{2}(:\d{2})?", str(c))
+            if m:
+                fecha = m.group(0).replace("T", " ")
+    if not fecha:
+        try:
+            import zoneinfo
+            ahora = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Madrid"))
+        except Exception:
+            ahora = datetime.datetime.utcnow() + datetime.timedelta(hours=1)
+        fecha = ahora.strftime("%d/%m/%Y %H:%M:%S")
+        log("Geoportal: el fichero no trae fecha; se usa la de la descarga")
+    log(f"Geoportal: {len(estaciones)} gasolineras de Pontevedra")
+    return {"actualizado": fecha, "estaciones": estaciones}
+
+
 def main():
     datos = descargar()
-    if datos is None:
-        sys.exit("El Ministerio no responde. Se mantienen los precios anteriores; se reintentará en la próxima ejecución.")
-    salida = convertir(datos)
-    if not salida["estaciones"]:
-        sys.exit("La respuesta no trae gasolineras con precio: no se guarda nada.")
+    salida = convertir(datos) if datos is not None else None
+    if salida is None or not salida["estaciones"]:
+        salida = desde_geoportal()
+    if salida is None:
+        sys.exit("Ni el Ministerio ni el Geoportal dan precios. Se mantienen los anteriores; se reintentará en la próxima ejecución.")
     os.makedirs(os.path.dirname(SALIDA), exist_ok=True)
     with open(SALIDA, "w", encoding="utf-8") as f:
         json.dump(salida, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"OK: {len(salida['estaciones'])} gasolineras, actualizado {salida['actualizado']}")
+    log(f"OK: {len(salida['estaciones'])} gasolineras, actualizado {salida['actualizado']}")
 
 
 if __name__ == "__main__":
