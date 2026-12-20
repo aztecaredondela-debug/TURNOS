@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actualizar precios de combustible</title>
+<style>
+  :root { --fondo:#fafaf7; --texto:#1c1c1a; --suave:#66665f; --borde:#d9d9d2; --ok:#17703a; --mal:#b3261e; --caja:#fff; --acento:#1d4ed8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo:#17181a; --texto:#ececea; --suave:#a0a09a; --borde:#33343a; --ok:#5fd08a; --mal:#ff8a80; --caja:#1f2024; --acento:#8ab4ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:20px 16px 48px; background:var(--fondo); color:var(--texto); font:16px/1.55 system-ui, sans-serif; max-width:640px; margin-inline:auto; }
+  h1 { font-size:1.35rem; margin:0 0 6px; }
+  h2 { font-size:1rem; margin:26px 0 8px; }
+  p, li { color:var(--suave); }
+  p { margin:0 0 12px; }
+  ol { padding-left:20px; margin:0 0 12px; }
+  li { margin-bottom:6px; }
+  a { color:var(--acento); }
+  button, .boton { display:block; width:100%; padding:14px; margin:0 0 10px; font:inherit; font-weight:600; text-align:center; text-decoration:none;
+                   color:var(--texto); background:var(--caja); border:1px solid var(--borde); border-radius:8px; cursor:pointer; }
+  button:active, .boton:active { background:var(--borde); }
+  button:focus-visible, .boton:focus-visible, input:focus-visible { outline:2px solid var(--acento); outline-offset:2px; }
+  input[type=file] { width:100%; padding:12px; margin:0 0 10px; font:inherit; color:var(--texto); background:var(--caja); border:1px dashed var(--borde); border-radius:8px; }
+  .res { background:var(--caja); border:1px solid var(--borde); border-radius:8px; padding:12px 14px; margin-top:14px; white-space:pre-wrap; word-break:break-word; font:14px/1.5 ui-monospace, monospace; }
+  .res.ok { border-left:4px solid var(--ok); } .res.mal { border-left:4px solid var(--mal); }
+  #descarga { display:none; background:var(--ok); color:#fff; border-color:var(--ok); }
+  @media (prefers-color-scheme: dark) { #descarga { color:#0b1f12; } }
+</style>
+</head>
+<body>
+<h1>Actualizar precios de combustible</h1>
+<p>Convierte el Excel oficial del Geoportal de Gasolineras en el archivo que lee tu web (solo Pontevedra). Todo ocurre en tu navegador.</p>
+
+<h2>Cómo se usa</h2>
+<ol>
+  <li>Pulsa <b>Descargar y convertir</b>. Si funciona, salta al paso 4.</li>
+  <li>Si dice que no puede, pulsa <a href="https://geoportalgasolineras.es/resources/files/preciosEESS_es.xls" target="_blank" rel="noopener">este enlace</a> para bajar el Excel a tu dispositivo.</li>
+  <li>Elige ese archivo abajo, en <b>Ya lo tengo descargado</b>.</li>
+  <li>Cuando salga en verde, pulsa <b>Guardar combustible-36.json</b>.</li>
+  <li>En GitHub, entra en la carpeta <b>data</b>, pulsa <b>Add file &gt; Upload files</b>, sube ese archivo y haz <b>Commit changes</b>.</li>
+</ol>
+
+<button id="auto">Descargar y convertir</button>
+<p style="margin-top:14px">Ya lo tengo descargado:</p>
+<input type="file" id="fichero" accept=".xls,.xlsx,.csv">
+
+<a id="descarga" class="boton" download="combustible-36.json" href="#">Guardar combustible-36.json</a>
+<div id="salida"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/*CORE-INI*/
+var PROVINCIA_TXT = "pontevedra";
+function norm(t) { return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
+function num(v) {
+  if (typeof v === "number") return isFinite(v) ? v : null;
+  var n = parseFloat(String(v == null ? "" : v).replace(",", "."));
+  return isNaN(n) ? null : n;
+}
+function titulo(s) {
+  return String(s == null ? "" : s).trim().toLowerCase().replace(/(^|[^a-záéíóúüñ])([a-záéíóúüñ])/g, function (m, a, b) { return a + b.toUpperCase(); });
+}
+function hash8(s) {
+  var h = 2166136261;
+  for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return ("00000000" + h.toString(16)).slice(-8);
+}
+function dosd(n) { return (n < 10 ? "0" : "") + n; }
+function ahoraTexto() {
+  var d = new Date();
+  return dosd(d.getDate()) + "/" + dosd(d.getMonth() + 1) + "/" + d.getFullYear() + " " + dosd(d.getHours()) + ":" + dosd(d.getMinutes()) + ":" + dosd(d.getSeconds());
+}
+
+function convertir(filas) {
+  var cab = -1, i, j;
+  for (i = 0; i < Math.min(15, filas.length); i++) {
+    var celdas = filas[i].map(norm);
+    if (celdas.indexOf("provincia") >= 0 && celdas.some(function (c) { return c.indexOf("rotulo") >= 0; })) { cab = i; break; }
+  }
+  if (cab < 0) return { ok: false, motivo: "No encuentro la fila de cabecera (Provincia, Rótulo...). Primeras filas:\n" + JSON.stringify(filas.slice(0, 4)).slice(0, 600) };
+  var cols = filas[cab].map(norm);
+  function col(quiero, sin) {
+    sin = sin || [];
+    for (var k = 0; k < cols.length; k++) {
+      var c = cols[k];
+      if (quiero.every(function (q) { return c.indexOf(q) >= 0; }) && !sin.some(function (x) { return c.indexOf(x) >= 0; })) return k;
+    }
+    return -1;
+  }
+  var ix = {
+    prov: col(["provincia"]), mun: col(["municipio"]), loc: col(["localidad"]),
+    cp: col(["postal"]) >= 0 ? col(["postal"]) : col(["cp"]),
+    dir: col(["direccion"]), lon: col(["longitud"]), lat: col(["latitud"]), rot: col(["rotulo"]),
+    hor: col(["horario"]), venta: col(["tipo venta"]),
+    g95: col(["gasolina 95", "e5"], ["premium"]), g98: col(["gasolina 98", "e5"]),
+    diesel: col(["gasoleo a"], ["premium"]), dieselp: col(["gasoleo premium"])
+  };
+  var hayPrecio = ix.g95 >= 0 || ix.g98 >= 0 || ix.diesel >= 0 || ix.dieselp >= 0;
+  if (ix.prov < 0 || ix.rot < 0 || ix.lat < 0 || ix.lon < 0 || !hayPrecio)
+    return { ok: false, motivo: "Faltan columnas. Cabecera encontrada:\n" + JSON.stringify(filas[cab]).slice(0, 700) };
+
+  function cel(f, k) { return ix[k] >= 0 && ix[k] < f.length ? f[ix[k]] : ""; }
+  var estaciones = [];
+  for (i = cab + 1; i < filas.length; i++) {
+    var f = filas[i];
+    if (norm(cel(f, "prov")).indexOf(PROVINCIA_TXT) < 0) continue;
+    var lat = num(cel(f, "lat")), lon = num(cel(f, "lon"));
+    if (lat === null || lon === null || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+    var cp = cel(f, "cp");
+    cp = typeof cp === "number" ? String(Math.trunc(cp)).padStart(5, "0") : String(cp || "").trim().replace(/\.0$/, "");
+    var rot = titulo(cel(f, "rot")), dire = titulo(cel(f, "dir")), mun = titulo(cel(f, "mun"));
+    var est = {
+      id: hash8(rot + "|" + dire + "|" + mun + "|" + cp), rotulo: rot, direccion: dire, localidad: titulo(cel(f, "loc")),
+      municipio: mun, cp: cp, lat: lat, lon: lon, horario: String(cel(f, "hor") || "").trim(),
+      restringida: String(cel(f, "venta") || "").trim().toUpperCase() === "R"
+    };
+    var claves = ["g95", "diesel", "g98", "dieselp"], hay = false;
+    for (j = 0; j < claves.length; j++) {
+      var p = num(cel(f, claves[j]));
+      if (p && p > 0.3 && p < 5) { est[claves[j]] = p; hay = true; }
+    }
+    if (hay) estaciones.push(est);
+  }
+  if (estaciones.length < 50)
+    return { ok: false, motivo: "Solo he encontrado " + estaciones.length + " gasolineras de Pontevedra con precio; no me fío del fichero.\nCabecera: " + JSON.stringify(filas[cab]).slice(0, 500) };
+
+  var fecha = null, re = /\d{1,2}\/\d{1,2}\/\d{4}[ T]+\d{1,2}:\d{2}(:\d{2})?/;
+  for (i = 0; i < cab; i++) for (j = 0; j < filas[i].length; j++) { var m = re.exec(String(filas[i][j])); if (m) fecha = m[0].replace("T", " "); }
+  var avisoFecha = "";
+  if (!fecha) { fecha = ahoraTexto(); avisoFecha = "El fichero no trae fecha; se usa la de ahora."; }
+  return { ok: true, datos: { actualizado: fecha, estaciones: estaciones }, avisoFecha: avisoFecha };
+}
+/*CORE-FIN*/
+
+var salida = document.getElementById("salida");
+var enlace = document.getElementById("descarga");
+
+function mostrar(texto, bien) {
+  salida.textContent = "";
+  var d = document.createElement("div");
+  d.className = "res " + (bien ? "ok" : "mal");
+  d.textContent = texto;
+  salida.appendChild(d);
+}
+
+function procesar(buffer) {
+  enlace.style.display = "none";
+  var filas;
+  try {
+    var libro = XLSX.read(buffer, { type: "array" });
+    filas = XLSX.utils.sheet_to_json(libro.Sheets[libro.SheetNames[0]], { header: 1, raw: true, defval: "" });
+  } catch (e) {
+    mostrar("No he podido leer el fichero: " + e.message, false);
+    return;
+  }
+  var r = convertir(filas);
+  if (!r.ok) { mostrar(r.motivo, false); return; }
+  var e = r.datos.estaciones[0];
+  mostrar("LISTO\nGasolineras de Pontevedra: " + r.datos.estaciones.length + "\nFecha de los datos: " + r.datos.actualizado +
+          (r.avisoFecha ? "\n" + r.avisoFecha : "") +
+          "\n\nEjemplo: " + e.rotulo + " - " + e.localidad + "\n  Gasolina 95 E5: " + (e.g95 || "-") + "\n  Gasóleo A: " + (e.diesel || "-") +
+          "\n\nAhora pulsa el botón verde para guardar el archivo.", true);
+  var blob = new Blob([JSON.stringify(r.datos)], { type: "application/json" });
+  enlace.href = URL.createObjectURL(blob);
+  enlace.style.display = "block";
+}
+
+document.getElementById("fichero").onchange = function (ev) {
+  var f = ev.target.files[0];
+  if (!f) return;
+  var lector = new FileReader();
+  lector.onload = function () { procesar(lector.result); };
+  lector.readAsArrayBuffer(f);
+};
+
+document.getElementById("auto").onclick = function () {
+  mostrar("Descargando...", true);
+  fetch("https://geoportalgasolineras.es/resources/files/preciosEESS_es.xls", { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); })
+    .then(procesar)
+    .catch(function (e) {
+      mostrar("No se puede descargar directamente desde aquí (" + e.message + ").\nSigue los pasos 2 y 3: baja el Excel con el enlace y elígelo abajo.", false);
+    });
+};
+</script>
+</body>
+</html>
