@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba 2 API Ministerio</title>
+<style>
+  :root { --fondo:#fafaf7; --texto:#1c1c1a; --suave:#66665f; --borde:#d9d9d2; --ok:#17703a; --mal:#b3261e; --caja:#fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo:#17181a; --texto:#ececea; --suave:#a0a09a; --borde:#33343a; --ok:#5fd08a; --mal:#ff8a80; --caja:#1f2024; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:20px 16px 40px; background:var(--fondo); color:var(--texto);
+         font:16px/1.5 system-ui, sans-serif; max-width:640px; margin-inline:auto; }
+  h1 { font-size:1.3rem; margin:0 0 4px; }
+  p { color:var(--suave); margin:0 0 16px; }
+  button { display:block; width:100%; padding:14px; margin:0 0 10px; font:inherit; font-weight:600;
+           color:var(--texto); background:var(--caja); border:1px solid var(--borde); border-radius:8px; }
+  button:active { background:var(--borde); }
+  button:focus-visible { outline:2px solid var(--texto); outline-offset:2px; }
+  .fila { background:var(--caja); border:1px solid var(--borde); border-radius:8px; padding:10px 14px; margin-top:10px;
+          font:14px/1.5 ui-monospace, monospace; word-break:break-word; white-space:pre-wrap; }
+  .fila.ok { border-left:4px solid var(--ok); }
+  .fila.mal { border-left:4px solid var(--mal); }
+  .nombre { color:var(--suave); }
+</style>
+</head>
+<body>
+<h1>Prueba 2 de la API del Ministerio</h1>
+<p>Ensaya varias direcciones a la vez y dice cuál devuelve gasolineras de Pontevedra.</p>
+
+<button id="b1">Probar direcciones ligeras</button>
+<button id="b2">Probar listado nacional (unos 12 MB)</button>
+<div id="salida"></div>
+
+<script>
+var NUEVO = "https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/PreciosCarburantes/EstacionesTerrestres/";
+var VIEJO_MAYUS = "https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/";
+var salida = document.getElementById("salida");
+
+function fila(nombre, texto, bien) {
+  var d = document.createElement("div");
+  d.className = "fila " + (bien ? "ok" : "mal");
+  var n = document.createElement("div");
+  n.className = "nombre";
+  n.textContent = nombre;
+  var t = document.createElement("div");
+  t.textContent = texto;
+  d.appendChild(n);
+  d.appendChild(t);
+  salida.appendChild(d);
+}
+
+async function ensayar(nombre, url, nacional) {
+  var t0 = Date.now();
+  try {
+    var r = await fetch(url, { cache: "no-store", headers: { "Accept": "application/json" } });
+    var txt = await r.text();
+    var seg = ((Date.now() - t0) / 1000).toFixed(1);
+    if (!r.ok) { fila(nombre, "Error " + r.status + " (" + seg + " s)", false); return; }
+    var d = JSON.parse(txt);
+    var lista = d.ListaEESSPrecio || [];
+    if (nacional) lista = lista.filter(function (e) { return String(e.IDProvincia).replace(/^0+/, "") === "36"; });
+    var kb = Math.round(txt.length / 1024);
+    if (!lista.length) { fila(nombre, "Vacía: 0 gasolineras (" + kb + " KB, " + seg + " s)", false); return; }
+    var e = lista[0];
+    var ej = (e["Rótulo"] || "?") + " - " + (e["Localidad"] || "") + ": 95 E5 " + (e["Precio Gasolina 95 E5"] || "-") +
+             ", Gasóleo A " + (e["Precio Gasoleo A"] || "-");
+    fila(nombre, "FUNCIONA: " + lista.length + " gasolineras (" + kb + " KB, " + seg + " s)\nFecha: " + d.Fecha + "\nEjemplo: " + ej, true);
+  } catch (err) {
+    fila(nombre, "Falla: " + err.name + ": " + err.message, false);
+  }
+}
+
+document.getElementById("b1").onclick = async function () {
+  salida.textContent = "";
+  await ensayar("A. Pontevedra, Rest (minúscula)", NUEVO + "FiltroProvincia/36", false);
+  await ensayar("B. Pontevedra + gasolina 95, Rest", NUEVO + "FiltroProvinciaProducto/36/1", false);
+  await ensayar("C. Pontevedra, REST (mayúscula, la de antes)", VIEJO_MAYUS + "FiltroProvincia/36", false);
+  await ensayar("D. Pontevedra + gasolina 95, REST (mayúscula)", VIEJO_MAYUS + "FiltroProvinciaProducto/36/1", false);
+};
+document.getElementById("b2").onclick = async function () {
+  salida.textContent = "";
+  await ensayar("E. Nacional, Rest (minúscula)", NUEVO, true);
+};
+</script>
+</body>
+</html>
