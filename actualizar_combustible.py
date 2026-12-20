@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Descarga los precios del Ministerio para la provincia de Pontevedra (36) y los guarda en
 data/combustible-36.json con el formato que lee la pestaña Combustible. Reintenta si el servicio falla (503...)."""
-import json, os, sys, time, urllib.request, urllib.error
+import http.client, json, os, sys, time, urllib.request, urllib.error
 
-URL = "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/36"
+RUTA = "ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/36"
+# El Ministerio ha movido el servicio a energia.serviciosmin.gob.es; el dominio antiguo se deja de respaldo.
+URLS = [
+    "https://energia.serviciosmin.gob.es/" + RUTA,
+    "https://sedeaplicaciones.minetur.gob.es/" + RUTA,
+]
 SALIDA = os.path.join(os.path.dirname(__file__), "..", "data", "combustible-36.json")
 INTENTOS, ESPERA = 6, 20  # 6 intentos, esperando 20 s, 40 s, 60 s...
 
@@ -46,13 +51,16 @@ def descargar():
     cabeceras = {"Accept": "application/json", "Accept-Language": "es-ES,es;q=0.9",
                  "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
     for n in range(1, INTENTOS + 1):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(URL, headers=cabeceras), timeout=60) as r:
-                return json.loads(r.read().decode("utf-8-sig"))
-        except (urllib.error.URLError, TimeoutError, ValueError, ConnectionError) as ex:
-            print(f"Intento {n}/{INTENTOS} fallido: {ex}", file=sys.stderr)
-            if n < INTENTOS:
-                time.sleep(ESPERA * n)
+        for url in URLS:  # en cada intento se prueba cada dominio
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=cabeceras), timeout=60) as r:
+                    datos = json.loads(r.read().decode("utf-8-sig"))
+                print(f"Descarga correcta desde {url.split('/')[2]}")
+                return datos
+            except (urllib.error.URLError, TimeoutError, ValueError, ConnectionError, http.client.HTTPException) as ex:
+                print(f"Intento {n}/{INTENTOS} fallido ({url.split('/')[2]}): {ex}", file=sys.stderr)
+        if n < INTENTOS:
+            time.sleep(ESPERA * n)
     return None
 
 
