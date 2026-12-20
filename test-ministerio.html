@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba API Ministerio</title>
+<style>
+  :root { --fondo:#fafaf7; --texto:#1c1c1a; --suave:#66665f; --borde:#d9d9d2; --ok:#17703a; --mal:#b3261e; --caja:#fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo:#17181a; --texto:#ececea; --suave:#a0a09a; --borde:#33343a; --ok:#5fd08a; --mal:#ff8a80; --caja:#1f2024; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:20px 16px 40px; background:var(--fondo); color:var(--texto);
+         font:16px/1.5 system-ui, sans-serif; max-width:640px; margin-inline:auto; }
+  h1 { font-size:1.3rem; margin:0 0 4px; }
+  p { color:var(--suave); margin:0 0 16px; }
+  button { display:block; width:100%; padding:14px; margin:0 0 10px; font:inherit; font-weight:600;
+           color:var(--texto); background:var(--caja); border:1px solid var(--borde); border-radius:8px; }
+  button:active { background:var(--borde); }
+  button:focus-visible { outline:2px solid var(--texto); outline-offset:2px; }
+  .res { background:var(--caja); border:1px solid var(--borde); border-radius:8px; padding:12px 14px; margin-top:14px;
+         white-space:pre-wrap; word-break:break-word; font:14px/1.5 ui-monospace, monospace; }
+  .ok { border-left:4px solid var(--ok); } .mal { border-left:4px solid var(--mal); }
+</style>
+</head>
+<body>
+<h1>Prueba de la API del Ministerio</h1>
+<p>Comprueba si este navegador puede leer los precios directamente, con tu propia conexión.</p>
+
+<button id="b1">Probar Pontevedra (ligero)</button>
+<button id="b2">Probar listado nacional (unos 10 MB)</button>
+<div id="salida"></div>
+
+<script>
+var BASE = "https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/";
+var salida = document.getElementById("salida");
+
+function mostrar(texto, bien) {
+  var d = document.createElement("div");
+  d.className = "res " + (bien ? "ok" : "mal");
+  d.textContent = texto;
+  salida.prepend(d);
+}
+
+async function probar(url, nacional) {
+  var t0 = Date.now();
+  try {
+    var r = await fetch(url, { cache: "no-store" });
+    var txt = await r.text();
+    var seg = ((Date.now() - t0) / 1000).toFixed(1);
+    if (!r.ok) { mostrar("El servidor respondió con error " + r.status + " (" + seg + " s)", false); return; }
+    var d = JSON.parse(txt);
+    var lista = d.ListaEESSPrecio || [];
+    if (nacional) lista = lista.filter(function (e) { return String(e.IDProvincia).replace(/^0+/, "") === "36"; });
+    var msg = "FUNCIONA\nTiempo: " + seg + " s\nTamaño: " + Math.round(txt.length / 1024) + " KB\n" +
+              "Fecha del Ministerio: " + d.Fecha + "\nGasolineras" + (nacional ? " de Pontevedra" : "") + ": " + lista.length;
+    if (lista[0]) {
+      msg += "\n\nEjemplo:\n" + lista.slice(0, 3).map(function (e) {
+        return (e["Rótulo"] || "?") + " - " + (e["Localidad"] || "") + "\n  Gasolina 95 E5: " + (e["Precio Gasolina 95 E5"] || "-") +
+               "\n  Gasóleo A: " + (e["Precio Gasoleo A"] || "-");
+      }).join("\n");
+    } else {
+      msg += "\n\nLa respuesta llegó, pero la lista está vacía.";
+    }
+    mostrar(msg, lista.length > 0);
+  } catch (e) {
+    var seg2 = ((Date.now() - t0) / 1000).toFixed(1);
+    mostrar("NO FUNCIONA (" + seg2 + " s)\n" + e.name + ": " + e.message +
+            "\n\nSi pone 'Failed to fetch', el navegador está bloqueando la lectura desde esta web (CORS) o no hay conexión.", false);
+  }
+}
+
+document.getElementById("b1").onclick = function () { probar(BASE + "FiltroProvincia/36", false); };
+document.getElementById("b2").onclick = function () { probar(BASE, true); };
+</script>
+</body>
+</html>
