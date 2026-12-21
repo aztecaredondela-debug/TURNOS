@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Dónde está · Mantenimiento Povisa</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12060a">
+<style>:root{--c:#fbbf24;--ln:rgba(255,255,255,.14);--mu:#b9a9ad}*{box-sizing:border-box}input,select,textarea{max-width:100%}body{margin:0;background:linear-gradient(180deg,#12060a,#3d0b16) fixed;color:#fff;font:16px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}main{max-width:640px;margin:0 auto;padding:14px 0 40px}a{color:var(--c)}h1{color:var(--c);margin:.3em 0}
+button,input,select,textarea{font:inherit;color:#fff;background:rgba(255,255,255,.08);border:1px solid var(--ln);border-radius:12px;padding:10px}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.on{background:var(--c)!important;color:#000!important;border-color:var(--c)!important;font-weight:700}
+#aviso{background:rgba(255,159,67,.15);border:1px solid #ff9f43;border-radius:12px;padding:10px}.nota{font-size:.82rem;color:var(--mu)}
+#q{width:100%;margin:6px 0}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chips button{padding:8px 12px;font-size:.92rem}.chips .mas{border-style:dashed}
+#form{display:grid;gap:8px;margin:10px 0}#form .fila{display:flex;gap:8px}#form .fila>*{flex:1}#form textarea{min-height:64px}#form label{font-size:.85rem;color:var(--mu)}#form .chk{display:flex;gap:8px;align-items:center;color:#fff}#form .chk input{width:auto}
+.card{background:rgba(255,255,255,.07);border:1px solid var(--ln);border-radius:14px;padding:12px;margin:8px 0}.card.oc{opacity:.55;border-style:dashed}.cab{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.card p{margin:.4em 0;white-space:pre-wrap}.card small{display:block;color:var(--mu);margin-top:2px}.ojo{color:#fbbf24}
+.u{font-size:.78rem;padding:2px 8px;border-radius:99px;background:#444;white-space:nowrap}.ok.ok{color:#6ee7b7}.ok.viejo{color:#fbbf24}.ok.nunca{color:#fca5a5}
+.acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.acc button{padding:6px 10px;font-size:.85rem}.acc .f{margin-left:auto}.vacio{color:var(--mu);text-align:center}
+</style></head>
+<body><main><p><a href="index.html">‹ Volver al inicio</a></p><h1>📍 Dónde está</h1>
+<p id="aviso" hidden></p>
+<script>setTimeout(function(){if(window.__MOD)return;var a=document.getElementById("aviso");a.hidden=false;a.textContent=location.protocol==="file:"?"Esta página no funciona abierta como archivo del ordenador: el navegador bloquea sus scripts. Ábrela desde GitHub Pages o desde un servidor local.":"No se pudo cargar la página. Recarga o revisa la conexión."},1500)</script>
+<div id="app"><p class="nota">⚠️ Ayuda del equipo: no sustituye a los planos ni a los protocolos del hospital. Antes de cortar gas, gases medicinales o electricidad en zonas críticas, avisa a quien corresponda. No escribas datos de pacientes.</p>
+<input id="q" placeholder="Buscar: cuadro, válvula, planta, llave…" inputmode="search" autocomplete="off">
+<div class="chips" id="chips"></div>
+<button id="nuevo" class="on" style="width:100%" hidden>➕ Añadir punto</button>
+<div id="form" hidden class="card"><b id="ftit">Nuevo punto</b>
+<label for="fTipo">Tipo de suministro</label><select id="fTipo"></select>
+<input id="fTit" maxlength="60" placeholder="Nombre * (ej.: Válvula general de agua)">
+<input id="fZona" maxlength="60" placeholder="Edificio / planta / zona (ej.: Planta 3, ala norte)">
+<textarea id="fDonde" maxlength="200" placeholder="Dónde está exactamente * (ej.: pasillo técnico, tras la puerta gris junto al ascensor 2)"></textarea>
+<input id="fCorta" maxlength="120" placeholder="Qué corta o alimenta (opcional)">
+<input id="fNota" maxlength="200" placeholder="Ojo / aviso previo (opcional, ej.: avisar a Supervisión)">
+<input id="fRef" maxlength="30" placeholder="Ref. Mansis (opcional)">
+<label class="chk"><input type="checkbox" id="fOk"> ✅ Lo acabo de comprobar en el sitio</label>
+<div class="fila"><button id="fS" class="on">Guardar</button><button id="fK">Cancelar</button></div></div>
+<div id="lista"></div>
+<button id="verbajas" hidden style="width:100%;margin-top:8px"></button></div></main>
+<script type="module" src="donde.js?v=1"></script></body></html>

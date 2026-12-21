@@ -157,6 +157,15 @@
             ".validate": "$g.matches(/^[a-z0-9]{1,20}$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
           }
         }
+      },
+      "donde": {
+        "tipos": {
+          ".read": "auth != null && root.child('miembros').child(auth.uid).exists()",
+          "$g": {
+            ".write": "auth != null && root.child('miembros').child(auth.uid).exists() && newData.exists() && !data.exists()",
+            ".validate": "$g.matches(/^[a-z0-9]{1,20}$/) && !$g.matches(/^(electricidad|fontaneria|gas|gasesmed)$/) && newData.isString() && newData.val().length >= 2 && newData.val().length <= 30"
+          }
+        }
       }
     },
     "articulos": {
@@ -371,6 +380,55 @@
         },
         "rec": {
           ".validate": "newData.hasChildren(['por','t'])"
+        }
+      }
+    },
+    "puntos": {
+      ".read": "auth != null && root.child('miembros').child(auth.uid).exists()",
+      "$id": {
+        ".write": "auth != null && root.child('miembros').child(auth.uid).exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['tipo','titulo','donde','autor','t']) && newData.child('tipo').isString() && newData.child('tipo').val().matches(/^[a-z0-9]{1,20}$/) && newData.child('titulo').isString() && newData.child('titulo').val().length >= 3 && newData.child('titulo').val().length <= 60 && newData.child('donde').isString() && newData.child('donde').val().length >= 3 && newData.child('donde').val().length <= 200 && newData.child('autor').isString() && newData.child('autor').val().length >= 1 && newData.child('autor').val().length <= 40 && newData.child('t').isNumber() && (data.exists() ? (newData.child('autor').val() === data.child('autor').val() && newData.child('t').val() === data.child('t').val()) : newData.child('t').val() === now) && (!newData.child('zona').exists() || (newData.child('zona').isString() && newData.child('zona').val().length <= 60)) && (!newData.child('corta').exists() || (newData.child('corta').isString() && newData.child('corta').val().length <= 120)) && (!newData.child('nota').exists() || (newData.child('nota').isString() && newData.child('nota').val().length <= 200)) && (!newData.child('ref').exists() || (newData.child('ref').isString() && newData.child('ref').val().length <= 30)) && (!newData.child('okPor').exists() || (newData.child('okPor').isString() && newData.child('okPor').val().length <= 40)) && (!newData.child('okT').exists() || newData.child('okT').isNumber()) && (!newData.child('mod').exists() || newData.child('mod').isNumber()) && (!newData.child('baja').exists() || newData.child('baja').isBoolean())",
+        "tipo": {
+          ".validate": true
+        },
+        "zona": {
+          ".validate": true
+        },
+        "titulo": {
+          ".validate": true
+        },
+        "donde": {
+          ".validate": true
+        },
+        "corta": {
+          ".validate": true
+        },
+        "nota": {
+          ".validate": true
+        },
+        "ref": {
+          ".validate": true
+        },
+        "autor": {
+          ".validate": true
+        },
+        "t": {
+          ".validate": true
+        },
+        "mod": {
+          ".validate": true
+        },
+        "okPor": {
+          ".validate": true
+        },
+        "okT": {
+          ".validate": true
+        },
+        "baja": {
+          ".validate": true
+        },
+        "$o": {
+          ".validate": false
         }
       }
     }

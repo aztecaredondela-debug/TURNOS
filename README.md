@@ -13,15 +13,15 @@ Web estática (GitHub Pages) + Firebase Realtime Database.
 6. En Authentication > Settings > Dominios autorizados, añade `TU_USUARIO.github.io`.
 
 ## Estructura
-- `index.html`: pantalla de inicio con las tarjetas (Técnica, Turnos, Cursos, Combustible, Electromecánica y Oficios varios) y el bloque de avisos del BOE. Es la página que se abre al entrar.
+- `index.html`: pantalla de inicio con las tarjetas (Técnica, Turnos, Cursos, Dónde está, Electromecánica y Oficios varios) y el bloque de avisos del BOE. Es la página que se abre al entrar.
 - `oficios.html` + `oficios.js` + `oficios-util.js`: Oficios varios. Comunicaciones (relevos e incidencias), Pedidos al almacén y **Artículos** (antes «Pinturas»), con subgrupos: Pinturas (catálogo con RAL, código y envase), Camas, Sofás, Sillas de ruedas, Consumibles y los que añada el administrador con «➕ Grupo». Cada uno tiene control de lo ya pedido. Pruebas: `node tests/guia.js`, `node tests/oficios-pinturas.mjs` y `node tests/oficios-articulos.mjs`.
 - `turnos.html` + `app.js`: la app de turnos de siempre (antes era `index.html`). Los datos de Firebase y del móvil no cambian.
 - `cursos.html` + `cursos.js`: pestaña Cursos, ahora en página propia (mismos datos `cursos/` de Firebase, mismo acceso con el código del equipo).
-- `combustible.html`: Combustible en página propia, abierta a todos (no usa Firebase).
+- `donde.html`, `donde.js` y `donde-util.js`: página **📍 Dónde está** (cuadros, válvulas y llaves por tipo de suministro: electricidad, fontanería, gas, gases medicinales y los que añada el equipo). Solo para miembros: los datos van en Firebase (`puntos` y `config/donde/tipos`), no en estos archivos.
+- `combustible.html`: página de Combustible, retirada del inicio (el Ministerio dejó de dar datos). Se conserva por si vuelve.
 - `tecnica.html`: Guía Técnica (calculadoras, normativa y esquemas). Funciona sin cuenta y sin conexión a Firebase. Pruebas: `node tests/guia.js`.
 - `ciclo.js`: ciclo de 70 días y cálculo del turno (sin dependencias).
 - `combustible.js` y `combustible-logica.js`: página **⛽ Combustible** (mapa, precios y lista de Pontevedra).
-- `.github/workflows/combustible.yml`: programa de GitHub que cada 3 horas descarga los precios del Ministerio y los guarda en `data/combustible-36.json`.
 - `texto.js`: limpia el texto copiado desde WhatsApp (quita fecha, hora y nombre).
 - `festivos.js`: festivos de 2026 con los que arranca la app. A partir de ahí se gestionan desde la pestaña **Festivos** (solo administrador).
 - `app.js`: interfaz y Firebase.
