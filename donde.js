@@ -1,9 +1,14 @@
-import { LIM, tiposTodos, nombreTipo, slugTipo, limpiar, errorPunto, buscarPuntos, contarPorTipo, estadoComprobado, msgPunto, waGenerico } from "./donde-util.js";
+import { tiposTodos, nombreTipo, esBase, slugTipo, limpiar, errorPunto, buscarPuntos, contarPorTipo, estadoComprobado, msgPunto, waGenerico, iconoDe, sugerencias, zonasDe, agruparPorZona, fechaCorta } from "./donde-util.js";
 window.__MOD = true;
 const $ = id => document.getElementById(id), DEMO = !!window.__DEMO;
-const h = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [x, v] of Object.entries(a)) x === "class" ? e.className = v : x.startsWith("on") ? e[x] = v : e.setAttribute(x, v); e.append(...k.flat().filter(c => c != null && c !== false)); return e; };
-const aviso = m => { $("aviso").textContent = m; $("aviso").hidden = !m; };
-const U = "https://www.gstatic.com/firebasejs/10.12.2/";
+const h = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [x, v] of Object.entries(a)) x === "class" ? e.className = v : x === "html" ? e.innerHTML = v : x.startsWith("on") ? e[x] = v : e.setAttribute(x, v); e.append(...k.flat().filter(c => c != null && c !== false)); return e; };
+const aviso = (m, nivel = "") => { $("aviso").textContent = m; $("aviso").className = nivel; $("aviso").hidden = !m; };
+const U = "https://www.gstatic.com/firebasejs/10.12.2/", CACHE = "donde_cache_v1";
+
+// ---- copia local: para poder consultar sin cobertura (sótanos, salas de máquinas…)
+const leerCache = () => { if (DEMO) return null; try { const c = JSON.parse(localStorage.getItem(CACHE)); return c && c.pts ? c : null; } catch { return null; } };
+const guardarCache = () => { if (!DEMO && online) try { localStorage.setItem(CACHE, JSON.stringify({ t: Date.now(), pts, ops, extra })); } catch { /* sin espacio: no pasa nada */ } };
+const borrarCache = () => { try { localStorage.removeItem(CACHE); } catch { /* nada */ } };
 
 async function fb() {
   const [ap, au, da] = await Promise.all([import(U + "firebase-app.js"), import(U + "firebase-auth.js"), import(U + "firebase-database.js")]);
@@ -18,9 +23,10 @@ async function fb() {
 function mem() { // modo demostración: todo en memoria, sin Firebase
   const dia = 864e5, d = { operarios: { u1: { nombre: "Ana (demo)" }, u2: { nombre: "Luis (demo)" } },
     puntos: {
-      p1: { tipo: "fontaneria", zona: "Planta 3 · ala norte", titulo: "Válvula general de agua (demo)", donde: "Pasillo técnico, detrás de la puerta gris junto al ascensor 2.", corta: "Baños y office de la planta", nota: "Avisar a Supervisión antes de cortar.", ref: "", autor: "u2", t: Date.now() - 90 * dia, okPor: "u2", okT: Date.now() - 60 * dia },
+      p1: { tipo: "fontaneria", zona: "Planta 3 · ala norte", titulo: "Llave general de agua (demo)", donde: "Pasillo técnico, detrás de la puerta gris junto al ascensor 2.", corta: "Baños y office de la planta", nota: "Avisar a Supervisión antes de cortar.", ref: "", autor: "u2", t: Date.now() - 90 * dia, okPor: "u2", okT: Date.now() - 60 * dia },
       p2: { tipo: "electricidad", zona: "Sótano -1", titulo: "Cuadro general de planta 2 (demo)", donde: "Sala de cuadros, armario 3, junto a la escalera de servicio.", corta: "Alumbrado y tomas de la planta 2", autor: "u1", t: Date.now() - 30 * dia },
       p3: { tipo: "gasesmed", zona: "Planta 1", titulo: "Válvula de zona de oxígeno (demo)", donde: "Caja de válvulas en el control de enfermería.", corta: "Oxígeno de las habitaciones 101-110", nota: "Solo con autorización. Avisar antes de cortar.", autor: "u2", t: Date.now() - 400 * dia, okPor: "u2", okT: Date.now() - 400 * dia },
+      p4: { tipo: "fontaneria", zona: "Sótano -1", titulo: "Llave general del edificio (demo)", donde: "Sala de bombas, a la derecha de la entrada.", corta: "Todo el edificio", autor: "u2", t: Date.now() - 20 * dia, okPor: "u1", okT: Date.now() - 2 * dia },
     }, "config/donde/tipos": { climatizacion: "Climatización" } }, L = {};
   const em = p => (L[p] || []).forEach(f => f(d[p]));
   return { miembro: true, uid: "demo", me: "u1", ts: () => Date.now(),
@@ -30,79 +36,127 @@ function mem() { // modo demostración: todo en memoria, sin Firebase
     set: (p, v) => { const G = "config/donde/tipos"; (d[G] = d[G] || {})[p.slice(G.length + 1)] = v; em(G); return Promise.resolve(); } };
 }
 
-let errFb = "", A;
-try { A = DEMO ? mem() : await fb(); } catch (e) { errFb = "No se pudo conectar con Firebase: " + e.message; A = { miembro: false, uid: "", me: null, ts: () => 0, on() {}, push: async () => {}, upd: async () => {}, set: async () => {} }; }
-let ops = {}, pts = {}, extra = {}, tipo = "todo", q = "", verBajas = false, editando = null;
-const me = A.me, nom = id => ops[id]?.nombre || id || "?";
+let A = null, online = false, me = null, ops = {}, pts = {}, extra = {}, tipo = null, zona = "", q = "", verBajas = false, editando = null, fTipo = "electricidad", abierta = new Set();
+const nom = id => ops[id]?.nombre || id || "?";
 const sinPermiso = e => alert(/permission/i.test(e?.message || "") ? "No se pudo guardar: faltan las reglas de Firebase para «Dónde está». Avisa a quien administra la app." : "No se pudo guardar: " + (e?.message || e));
+const puedeEscribir = () => { if (online && me) return true; alert(online ? "Entra primero en Turnos y elige tu nombre." : "Sin conexión: ahora solo puedes consultar."); return false; };
+const clase = id => "t-" + (esBase(id) ? id : "extra");
 const CAMPOS = { zona: "fZona", titulo: "fTit", donde: "fDonde", corta: "fCorta", nota: "fNota", ref: "fRef" };
 
+// ---- navegación: el botón «atrás» del móvil vuelve a los botones grandes
+const irA = id => { const nuevo = id || ""; if (decodeURIComponent((window.location?.hash || "").slice(1)) !== nuevo && window.location) window.location.hash = nuevo; else desdeHash(); };
+function desdeHash() {
+  const id = decodeURIComponent((window.location?.hash || "").slice(1));
+  tipo = id && tiposTodos(extra).some(t => t.id === id) ? id : null; zona = ""; q = $("q").value = ""; pintar();
+}
+
+// ---- pantalla
 function tarjeta(id, p, tipos) {
-  const ok = estadoComprobado(p), tp = tipos.find(t => t.id === p.tipo), acc = [];
-  if (me) acc.push(h("button", { onclick: () => comprobar(id) }, "✅ Sigue así"), h("button", { onclick: () => abrirForm(id) }, "✏️ Editar"));
-  acc.push(h("button", { onclick: () => compartir(p, tipos) }, "📲 Compartir"));
-  if (me) acc.push(h("button", { class: "f", onclick: () => baja(id, p) }, p.baja ? "↩️ Reactivar" : "🗑️ Ya no existe"));
-  return h("div", { class: "card" + (p.baja ? " oc" : "") },
-    h("div", { class: "cab" }, h("b", {}, p.titulo), h("span", { class: "u" }, (tp?.icono || "📍") + " " + (tp?.nombre || p.tipo))),
-    p.zona ? h("small", {}, "🏢 " + p.zona) : null,
-    h("p", {}, "📍 " + p.donde),
-    p.corta ? h("p", {}, "🔌 Corta o alimenta: " + p.corta) : null,
-    p.nota ? h("p", { class: "ojo" }, "⚠️ " + p.nota) : null,
-    p.ref ? h("small", {}, "Mansis: " + p.ref) : null,
-    h("small", { class: "ok " + ok.nivel }, ok.texto + (p.okPor ? " · " + nom(p.okPor) : "")),
-    h("small", {}, "Añadido por " + nom(p.autor) + (p.baja ? " · DADO DE BAJA" : "")),
-    h("div", { class: "acc" }, ...acc));
+  const ok = estadoComprobado(p), abre = abierta.has(id), acc = [];
+  if (abre) {
+    if (online && me) acc.push(h("button", { onclick: () => comprobar(id) }, "✓ Sigue así"), h("button", { onclick: () => abrirForm(id) }, "Editar"));
+    acc.push(h("button", { onclick: () => compartir(p, tipos) }, "Compartir"));
+    if (online && me) acc.push(h("button", { class: "f", onclick: () => baja(id, p) }, p.baja ? "↩ Reactivar" : "Ya no existe"));
+  }
+  const meta = [p.ref && "Mansis: " + p.ref, "Añadido por " + nom(p.autor), p.baja && "DADO DE BAJA"].filter(Boolean).join(" · ");
+  return h("div", { class: "pt " + clase(p.tipo) + (p.baja ? " oc" : "") },
+    h("b", { class: "pt-n" }, p.titulo),
+    tipo && !q.trim() ? null : h("span", { class: "pt-tipo" }, h("span", { class: "ic", html: iconoDe(p.tipo) }), nombreTipo(tipos, p.tipo)),
+    h("p", { class: "pt-donde" }, "📍 " + p.donde),
+    p.corta ? h("p", { class: "pt-corta" }, h("b", {}, "Corta: "), p.corta) : null,
+    p.nota ? h("p", { class: "pt-ojo" }, "⚠ " + p.nota) : null,
+    h("div", { class: "pt-ok " + ok.nivel }, ok.texto + (p.okPor ? " · " + nom(p.okPor) : "")),
+    h("div", { class: "pt-pie" }, h("span", { class: "pt-meta" }, meta), h("button", { class: "mas", onclick: () => { abre ? abierta.delete(id) : abierta.add(id); pintar(); } }, abre ? "Cerrar" : "⋯ Más")),
+    acc.length ? h("div", { class: "acc" }, ...acc) : null);
 }
 function pintar() {
-  const tipos = tiposTodos(extra), cnt = contarPorTipo(pts, verBajas), total = Object.values(cnt).reduce((a, b) => a + b, 0);
-  const chip = (id, txt) => h("button", { class: tipo === id ? "on" : "", onclick: () => { tipo = id; pintar(); } }, txt);
-  $("chips").replaceChildren(chip("todo", `Todo (${total})`), ...tipos.map(t => chip(t.id, `${t.icono} ${t.nombre} (${cnt[t.id] || 0})`)), me ? h("button", { class: "mas", onclick: nuevoTipo }, "➕ Suministro") : null);
-  const res = buscarPuntos(pts, { q, tipo, verBajas }), hayAlgo = buscarPuntos(pts, { tipo, verBajas }).length > 0;
-  $("lista").replaceChildren(...(res.length ? res.map(([id, p]) => tarjeta(id, p, tipos)) : [h("p", { class: "vacio" }, hayAlgo ? "Nada coincide con la búsqueda." : "Todavía no hay puntos aquí. Añade el primero con «➕ Añadir punto».")]));
+  const tipos = tiposTodos(extra), cnt = contarPorTipo(pts, verBajas), busca = q.trim() !== "", enLista = !!tipo || busca;
+  $("inicio").hidden = enLista; $("detalle").hidden = !tipo || busca;
+  $("nuevoTipo").hidden = !(online && me);
+  $("nuevo").hidden = !(online && me) || !$("form").hidden;
+  if (!enLista) {
+    $("tiles").replaceChildren(...tipos.map(t => h("button", { class: "tile " + clase(t.id) + (esBase(t.id) ? "" : " wide"), onclick: () => irA(t.id) },
+      h("span", { class: "ic", html: iconoDe(t.id) }), h("span", {}, t.nombre), h("small", {}, `${cnt[t.id] || 0} ${cnt[t.id] === 1 ? "punto" : "puntos"}`))));
+    $("lista").replaceChildren(); $("verbajas").hidden = true; return;
+  }
+  if (tipo && !busca) {
+    $("cabtipo").className = "cabtipo " + clase(tipo);
+    $("cabtipo").replaceChildren(h("button", { class: "volver", onclick: () => irA(null) }, "‹ Volver"), h("span", { class: "ic", html: iconoDe(tipo) }), h("b", {}, nombreTipo(tipos, tipo)));
+    const zs = zonasDe(pts, tipo, verBajas), chip = (z, txt) => h("button", { class: zona === z ? "on" : "", onclick: () => { zona = z; pintar(); } }, txt);
+    $("zonas").hidden = zs.length < 2; $("zonas").replaceChildren(chip("", "Todas"), ...zs.map(z => chip(z, z)));
+  }
+  const res = buscarPuntos(pts, { q, tipo: busca ? "todo" : tipo, zona: busca ? "" : zona, verBajas });
+  const hayAlgo = buscarPuntos(pts, { tipo: busca ? "todo" : tipo, verBajas }).length > 0;
+  $("lista").replaceChildren(...(res.length ? agruparPorZona(res).flatMap(g => [h("h3", { class: "zona" }, g.zona ? "🏢 " + g.zona : "Sin zona"), ...g.items.map(([id, p]) => tarjeta(id, p, tipos))])
+    : [h("p", { class: "vacio" }, hayAlgo ? "Nada coincide con la búsqueda." : online && me ? "Todavía no hay puntos aquí. Añade el primero con «＋ Añadir»." : "Todavía no hay puntos aquí.")]));
   const nb = Object.values(pts).filter(p => p && p.baja).length;
   $("verbajas").hidden = !nb; $("verbajas").textContent = verBajas ? "Ocultar los dados de baja" : `Ver también los dados de baja (${nb})`;
 }
 
-function abrirForm(id) {
-  if (!me) return;
-  editando = id || null; const p = id ? pts[id] || {} : {};
-  $("fTipo").replaceChildren(...tiposTodos(extra).map(t => h("option", { value: t.id }, t.icono + " " + t.nombre)));
-  $("fTipo").value = p.tipo || (tipo !== "todo" ? tipo : "electricidad");
-  for (const [k, el] of Object.entries(CAMPOS)) $(el).value = p[k] || "";
-  $("fOk").checked = !id; $("ftit").textContent = id ? "Editar punto" : "Nuevo punto";
-  $("form").hidden = false; $("fTit").focus(); $("form").scrollIntoView();
+// ---- formulario
+function pintarFormTipos() {
+  $("fTipos").replaceChildren(...tiposTodos(extra).map(t => h("button", { class: "ftile " + clase(t.id) + (fTipo === t.id ? " on" : ""), onclick: () => { fTipo = t.id; pintarFormTipos(); } }, h("span", { class: "ic", html: iconoDe(t.id) }), t.nombre)));
+  $("fSug").replaceChildren(...sugerencias(fTipo).map(s => h("button", { onclick: () => { $("fTit").value = s; if (!$("fZona").value) $("fZona").focus(); else $("fDonde").focus(); } }, s)));
 }
-const cerrarForm = () => { $("form").hidden = true; editando = null; };
+function abrirForm(id) {
+  if (!puedeEscribir()) return;
+  editando = id || null; const p = id ? pts[id] || {} : {}; fTipo = p.tipo || tipo || "electricidad";
+  for (const [k, el] of Object.entries(CAMPOS)) $(el).value = p[k] || "";
+  $("fZonas").replaceChildren(...zonasDe(pts).slice(0, 12).map(z => h("button", { onclick: () => { $("fZona").value = z; $("fDonde").focus(); } }, z)));
+  $("fMasBox").hidden = !(p.nota || p.ref); $("ftit").textContent = id ? "Editar punto" : "Nuevo punto";
+  pintarFormTipos(); $("vista").hidden = true; $("form").hidden = false; $("nuevo").hidden = true; window.scrollTo?.(0, 0);
+}
+function cerrarForm() { $("form").hidden = true; $("vista").hidden = false; editando = null; pintar(); }
 async function guardar() {
-  const o = limpiar({ tipo: $("fTipo").value, ...Object.fromEntries(Object.entries(CAMPOS).map(([k, el]) => [k, $(el).value])) });
+  const o = limpiar({ tipo: fTipo, ...Object.fromEntries(Object.entries(CAMPOS).map(([k, el]) => [k, $(el).value])) });
   const err = errorPunto(o); if (err) return alert(err);
-  const ok = $("fOk").checked ? { okPor: me, okT: A.ts() } : {};
+  if (!puedeEscribir()) return;
   try {
-    if (editando) await A.upd("puntos/" + editando, { ...o, ...ok, mod: A.ts() });
-    else await A.push("puntos", { ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null)), ...ok, autor: me });
-    cerrarForm();
+    if (editando) await A.upd("puntos/" + editando, { ...o, mod: A.ts() });
+    else await A.push("puntos", { ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null)), okPor: me, okT: A.ts(), autor: me });
+    cerrarForm(); irA(o.tipo);
   } catch (e) { sinPermiso(e); }
 }
 const comprobar = id => { if (confirm("¿Has comprobado en el sitio que sigue como pone aquí?")) Promise.resolve(A.upd("puntos/" + id, { okPor: me, okT: A.ts() })).catch(sinPermiso); };
 const baja = (id, p) => { if (confirm(p.baja ? "¿Reactivar este punto?" : "¿Marcar este punto como que ya no existe o ya no es válido? Se puede reactivar.")) Promise.resolve(A.upd("puntos/" + id, { baja: p.baja ? null : true })).catch(sinPermiso); };
 const compartir = (p, tipos) => window.open(waGenerico(msgPunto(p, nombreTipo(tipos, p.tipo))), "_blank", "noopener");
 function nuevoTipo() {
+  if (!puedeEscribir()) return;
   const n = (prompt("Nombre del nuevo suministro (ej.: Climatización, Vapor, Contra incendios):") || "").trim();
   if (!n) return;
   if (n.length < 2 || n.length > 30) return alert("El nombre debe tener entre 2 y 30 caracteres.");
   const id = slugTipo(n);
   if (!id) return alert("Usa letras o números en el nombre.");
   if (tiposTodos(extra).some(t => t.id === id)) return alert("Ese suministro ya existe.");
-  Promise.resolve(A.set("config/donde/tipos/" + id, n)).then(() => { tipo = id; pintar(); }).catch(sinPermiso);
+  Promise.resolve(A.set("config/donde/tipos/" + id, n)).then(() => irA(id)).catch(sinPermiso);
 }
 
-$("nuevo").onclick = () => abrirForm(); $("fS").onclick = guardar; $("fK").onclick = cerrarForm;
-$("q").oninput = () => { q = $("q").value; pintar(); };
-$("verbajas").onclick = () => { verBajas = !verBajas; pintar(); };
-if (!A.miembro) { aviso(errFb || "Para entrar, primero abre Turnos y escribe el código del equipo."); $("app").hidden = true; }
-else {
-  $("nuevo").hidden = !me; if (!me) aviso("Entra primero en Turnos y elige tu nombre para poder añadir o comprobar puntos.");
-  A.on("operarios", v => { ops = v || {}; pintar(); });
-  A.on("puntos", v => { pts = v || {}; pintar(); });
-  A.on("config/donde/tipos", v => { extra = v || {}; pintar(); });
+// ---- arranque: primero la copia local (instantáneo), luego Firebase
+function conectar(a) {
+  A = a; me = a.me;
+  if (!a.miembro) { borrarCache(); aviso("Para entrar, primero abre Turnos y escribe el código del equipo."); $("app").hidden = true; return; }
+  online = true; $("app").hidden = false; aviso(me ? "" : "Entra primero en Turnos y elige tu nombre para poder añadir o comprobar puntos.", me ? "" : "info");
+  A.on("operarios", v => { ops = v || {}; guardarCache(); pintar(); });
+  A.on("puntos", v => { pts = v || {}; guardarCache(); pintar(); });
+  A.on("config/donde/tipos", v => { extra = v || {}; guardarCache(); desdeHash(); });
 }
+async function iniciar() {
+  $("nuevo").onclick = () => abrirForm(); $("nuevoTipo").onclick = nuevoTipo; $("fS").onclick = guardar; $("fK").onclick = cerrarForm;
+  $("fMas").onclick = () => { $("fMasBox").hidden = !$("fMasBox").hidden; };
+  $("q").oninput = () => { q = $("q").value; pintar(); };
+  $("verbajas").onclick = () => { verBajas = !verBajas; pintar(); };
+  window.addEventListener?.("hashchange", desdeHash);
+  const c = leerCache();
+  if (c) { pts = c.pts || {}; ops = c.ops || {}; extra = c.extra || {}; $("app").hidden = false; desdeHash(); aviso("Mostrando los datos guardados el " + fechaCorta(c.t) + " · conectando…", "info"); }
+  const quiere = DEMO ? Promise.resolve(mem()) : fb();
+  const r = await Promise.race([quiere.then(a => ({ a }), e => ({ e })), new Promise(ok => setTimeout(() => ok({ tarde: true }), window.__ESPERA ?? 6000))]);
+  if (r.a) return conectar(r.a);
+  const sinRed = c ? "Sin conexión: mostrando los datos guardados el " + fechaCorta(c.t) + ". Solo consulta." : "";
+  if (r.tarde) { // la conexión va lenta: seguimos con lo guardado y entramos cuando llegue
+    if (!c) aviso("Conectando…", "info"); else aviso(sinRed, "");
+    quiere.then(conectar).catch(() => { if (!c) { aviso("No se pudo conectar. Revisa la cobertura e inténtalo de nuevo."); $("app").hidden = true; } });
+    return;
+  }
+  if (c) aviso(sinRed); else { aviso("No se pudo conectar con Firebase: " + (r.e?.message || "sin conexión") + ". Sin conexión no hay datos guardados todavía."); $("app").hidden = true; }
+}
+iniciar();
