@@ -44,6 +44,7 @@ h3.zona{margin:18px 2px 6px;font-size:1.05rem;color:var(--mu);font-weight:700}
 #form input,#form textarea{width:100%;min-height:54px}#form textarea{min-height:84px}
 .ftipos{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ftile{display:flex;align-items:center;gap:8px;justify-content:flex-start;border:2px solid transparent;background:rgba(255,255,255,.09);font-weight:700}
 .ftile .ic{color:var(--c);width:1.5em;height:1.5em;flex:none}.ftile.on{background:var(--c)!important;color:#111!important;border-color:#fff}.ftile.on .ic{color:#111}
+.plantas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.plantas button{min-height:54px;padding:6px;font-weight:700;font-size:1.05rem}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}.chips button{min-height:42px;padding:6px 12px;font-size:.95rem}
 .ayuda{font-weight:400;font-size:.85rem;color:var(--mu)}
 .btns{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:18px}.btns .g{background:#fbbf24;color:#111;font-weight:800;border:0;min-height:56px}
@@ -65,10 +66,10 @@ h3.zona{margin:18px 2px 6px;font-size:1.05rem;color:var(--mu);font-weight:700}
   <label>1. ¿De qué suministro es?</label><div class="ftipos" id="fTipos"></div>
   <label for="fTit">2. ¿Qué es? <span class="ayuda">(toca uno o escríbelo)</span></label>
   <div class="chips" id="fSug"></div><input id="fTit" maxlength="60" placeholder="Ej.: Llave general" autocomplete="off">
-  <label for="fZona">3. ¿En qué zona? <span class="ayuda">(edificio / planta)</span></label>
-  <div class="chips" id="fZonas"></div><input id="fZona" maxlength="60" placeholder="Ej.: Planta 3, ala norte" autocomplete="off">
-  <label for="fDonde">4. ¿Dónde está exactamente?</label>
-  <textarea id="fDonde" maxlength="200" placeholder="Ej.: Pasillo técnico, tras la puerta gris junto al ascensor 2"></textarea>
+  <label>3. ¿En qué planta?</label>
+  <div class="plantas" id="fPlantas"></div><input id="fZona" type="hidden">
+  <label for="fDonde">4. ¿Dónde está exactamente? <span class="ayuda">(sala, ala, referencias…)</span></label>
+  <textarea id="fDonde" maxlength="200" placeholder="Ej.: Ala norte, pasillo técnico, tras la puerta gris junto al ascensor 2"></textarea>
   <label for="fCorta">5. ¿Qué corta o alimenta? <span class="ayuda">(opcional)</span></label>
   <input id="fCorta" maxlength="120" placeholder="Ej.: Baños y office de la planta" autocomplete="off">
   <button id="fMas" class="sec" style="margin-top:14px">＋ Más datos (aviso previo, ref. Mansis)</button>
@@ -78,4 +79,4 @@ h3.zona{margin:18px 2px 6px;font-size:1.05rem;color:var(--mu);font-weight:700}
  </div>
  <button id="nuevo" class="fab" hidden>＋ Añadir</button>
 </div></main>
-<script type="module" src="donde.js?v=2"></script></body></html>
+<script type="module" src="donde.js?v=3"></script></body></html>

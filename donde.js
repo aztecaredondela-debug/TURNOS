@@ -1,4 +1,4 @@
-import { tiposTodos, nombreTipo, esBase, slugTipo, limpiar, errorPunto, buscarPuntos, contarPorTipo, estadoComprobado, msgPunto, waGenerico, iconoDe, sugerencias, zonasDe, agruparPorZona, fechaCorta } from "./donde-util.js";
+import { tiposTodos, nombreTipo, esBase, slugTipo, limpiar, errorPunto, buscarPuntos, contarPorTipo, estadoComprobado, msgPunto, waGenerico, iconoDe, sugerencias, zonasDe, agruparPorZona, fechaCorta, opcionesZona } from "./donde-util.js?v=3";
 window.__MOD = true;
 const $ = id => document.getElementById(id), DEMO = !!window.__DEMO;
 const h = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [x, v] of Object.entries(a)) x === "class" ? e.className = v : x === "html" ? e.innerHTML = v : x.startsWith("on") ? e[x] = v : e.setAttribute(x, v); e.append(...k.flat().filter(c => c != null && c !== false)); return e; };
@@ -23,10 +23,10 @@ async function fb() {
 function mem() { // modo demostración: todo en memoria, sin Firebase
   const dia = 864e5, d = { operarios: { u1: { nombre: "Ana (demo)" }, u2: { nombre: "Luis (demo)" } },
     puntos: {
-      p1: { tipo: "fontaneria", zona: "Planta 3 · ala norte", titulo: "Llave general de agua (demo)", donde: "Pasillo técnico, detrás de la puerta gris junto al ascensor 2.", corta: "Baños y office de la planta", nota: "Avisar a Supervisión antes de cortar.", ref: "", autor: "u2", t: Date.now() - 90 * dia, okPor: "u2", okT: Date.now() - 60 * dia },
-      p2: { tipo: "electricidad", zona: "Sótano -1", titulo: "Cuadro general de planta 2 (demo)", donde: "Sala de cuadros, armario 3, junto a la escalera de servicio.", corta: "Alumbrado y tomas de la planta 2", autor: "u1", t: Date.now() - 30 * dia },
-      p3: { tipo: "gasesmed", zona: "Planta 1", titulo: "Válvula de zona de oxígeno (demo)", donde: "Caja de válvulas en el control de enfermería.", corta: "Oxígeno de las habitaciones 101-110", nota: "Solo con autorización. Avisar antes de cortar.", autor: "u2", t: Date.now() - 400 * dia, okPor: "u2", okT: Date.now() - 400 * dia },
-      p4: { tipo: "fontaneria", zona: "Sótano -1", titulo: "Llave general del edificio (demo)", donde: "Sala de bombas, a la derecha de la entrada.", corta: "Todo el edificio", autor: "u2", t: Date.now() - 20 * dia, okPor: "u1", okT: Date.now() - 2 * dia },
+      p1: { tipo: "fontaneria", zona: "P3", titulo: "Llave general de agua (demo)", donde: "Ala norte, pasillo técnico, detrás de la puerta gris junto al ascensor 2.", corta: "Baños y office de la planta", nota: "Avisar a Supervisión antes de cortar.", ref: "", autor: "u2", t: Date.now() - 90 * dia, okPor: "u2", okT: Date.now() - 60 * dia },
+      p2: { tipo: "electricidad", zona: "S-1", titulo: "Cuadro general de planta 2 (demo)", donde: "Sala de cuadros, armario 3, junto a la escalera de servicio.", corta: "Alumbrado y tomas de la planta 2", autor: "u1", t: Date.now() - 30 * dia },
+      p3: { tipo: "gasesmed", zona: "P1", titulo: "Válvula de zona de oxígeno (demo)", donde: "Caja de válvulas en el control de enfermería.", corta: "Oxígeno de las habitaciones 101-110", nota: "Solo con autorización. Avisar antes de cortar.", autor: "u2", t: Date.now() - 400 * dia, okPor: "u2", okT: Date.now() - 400 * dia },
+      p4: { tipo: "fontaneria", zona: "S-1", titulo: "Llave general del edificio (demo)", donde: "Sala de bombas, a la derecha de la entrada.", corta: "Todo el edificio", autor: "u2", t: Date.now() - 20 * dia, okPor: "u1", okT: Date.now() - 2 * dia },
     }, "config/donde/tipos": { climatizacion: "Climatización" } }, L = {};
   const em = p => (L[p] || []).forEach(f => f(d[p]));
   return { miembro: true, uid: "demo", me: "u1", ts: () => Date.now(),
@@ -96,13 +96,18 @@ function pintar() {
 // ---- formulario
 function pintarFormTipos() {
   $("fTipos").replaceChildren(...tiposTodos(extra).map(t => h("button", { class: "ftile " + clase(t.id) + (fTipo === t.id ? " on" : ""), onclick: () => { fTipo = t.id; pintarFormTipos(); } }, h("span", { class: "ic", html: iconoDe(t.id) }), t.nombre)));
-  $("fSug").replaceChildren(...sugerencias(fTipo).map(s => h("button", { onclick: () => { $("fTit").value = s; if (!$("fZona").value) $("fZona").focus(); else $("fDonde").focus(); } }, s)));
+  $("fSug").replaceChildren(...sugerencias(fTipo).map(s => h("button", { onclick: () => { $("fTit").value = s; } }, s)));
+}
+function pintarPlantas() {
+  const v = $("fZona").value;
+  $("fPlantas").replaceChildren(...opcionesZona(v).map(z => h("button", { class: v === z ? "on" : "", onclick: () => { $("fZona").value = z; pintarPlantas(); } }, z)));
 }
 function abrirForm(id) {
   if (!puedeEscribir()) return;
   editando = id || null; const p = id ? pts[id] || {} : {}; fTipo = p.tipo || tipo || "electricidad";
   for (const [k, el] of Object.entries(CAMPOS)) $(el).value = p[k] || "";
-  $("fZonas").replaceChildren(...zonasDe(pts).slice(0, 12).map(z => h("button", { onclick: () => { $("fZona").value = z; $("fDonde").focus(); } }, z)));
+  if (!id && zona) $("fZona").value = zona; // si estabas viendo una planta, ya sale elegida
+  pintarPlantas();
   $("fMasBox").hidden = !(p.nota || p.ref); $("ftit").textContent = id ? "Editar punto" : "Nuevo punto";
   pintarFormTipos(); $("vista").hidden = true; $("form").hidden = false; $("nuevo").hidden = true; window.scrollTo?.(0, 0);
 }

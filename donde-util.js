@@ -8,6 +8,15 @@ export const TIPOS_BASE = [
   { id: "gasesmed", nombre: "Gases medicinales" },
 ];
 export const esBase = id => TIPOS_BASE.some(b => b.id === id);
+// Plantas del hospital, de abajo arriba. La zona de cada punto se elige entre estas (más «Exterior»).
+export const PLANTAS = ["S-2", "S-1", "P-0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"];
+export const ZONAS_FORM = [...PLANTAS, "Exterior"];
+const clave = z => sinTildes(z).replace(/\s/g, "");
+// Orden de una zona: las plantas conocidas en su orden, luego textos antiguos, y al final «sin zona».
+export const rangoZona = z => { if (!z) return 1000; const i = ZONAS_FORM.findIndex(p => clave(p) === clave(z)); return i >= 0 ? i : 100; };
+const cmpZona = (a, b) => rangoZona(a) - rangoZona(b) || sinTildes(a || "").localeCompare(sinTildes(b || ""));
+// Botones de planta del formulario; si el punto tiene una zona antigua (texto libre) se conserva como opción.
+export const opcionesZona = actual => actual && !ZONAS_FORM.some(z => clave(z) === clave(actual)) ? [...ZONAS_FORM, actual] : ZONAS_FORM;
 export const LIM = { zona: 60, titulo: 60, donde: 200, corta: 120, nota: 200, ref: 30 };
 
 // Iconos dibujados (no emojis): se ven igual en cualquier móvil u ordenador.
@@ -49,6 +58,7 @@ export const limpiar = o => {
 export const errorPunto = o => {
   if (!o.tipo) return "Elige de qué suministro es.";
   if (!o.titulo || o.titulo.length < 3) return "Pon un nombre al punto (por ejemplo: «Llave general»).";
+  if (!o.zona) return "Elige la planta (o «Exterior»).";
   if (!o.donde || o.donde.length < 3) return "Explica dónde está, para que otro compañero lo encuentre.";
   return "";
 };
@@ -58,7 +68,7 @@ export const buscarPuntos = (pts, { q = "", tipo = "todo", zona = "", verBajas =
   return Object.entries(pts || {})
     .filter(([, p]) => p && (verBajas || !p.baja) && (tipo === "todo" || p.tipo === tipo) && (!z || sinTildes(p.zona).trim() === z))
     .filter(([, p]) => { const txt = sinTildes([p.titulo, p.zona, p.donde, p.corta, p.nota, p.ref].filter(Boolean).join(" ")); return ws.every(w => txt.includes(w)); })
-    .sort((a, b) => (a[1].zona ? sinTildes(a[1].zona) : "\uffff").localeCompare(b[1].zona ? sinTildes(b[1].zona) : "\uffff") || sinTildes(a[1].titulo).localeCompare(sinTildes(b[1].titulo)));
+    .sort((a, b) => cmpZona(a[1].zona, b[1].zona) || sinTildes(a[1].titulo).localeCompare(sinTildes(b[1].titulo)));
 };
 // Agrupa resultados ya ordenados por zona: [{ zona, items: [[id, p], ...] }]
 export const agruparPorZona = res => {
@@ -70,7 +80,7 @@ export const agruparPorZona = res => {
 export const zonasDe = (pts, tipo = null, verBajas = false) => {
   const m = new Map();
   for (const p of Object.values(pts || {})) if (p && p.zona && (verBajas || !p.baja) && (!tipo || p.tipo === tipo) && !m.has(sinTildes(p.zona).trim())) m.set(sinTildes(p.zona).trim(), p.zona.trim());
-  return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(e => e[1]);
+  return [...m.values()].sort(cmpZona);
 };
 export const contarPorTipo = (pts, verBajas = false) => {
   const c = {};
