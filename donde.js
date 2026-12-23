@@ -1,4 +1,4 @@
-import { tiposTodos, nombreTipo, esBase, slugTipo, limpiar, errorPunto, buscarPuntos, contarPorTipo, estadoComprobado, msgPunto, waGenerico, iconoDe, sugerencias, zonasDe, agruparPorZona, fechaCorta, opcionesZona, MAX_FOTOS, MAX_B64 } from "./donde-util.js?v=5";
+import { tiposTodos, nombreTipo, esBase, slugTipo, limpiar, errorPunto, buscarPuntos, contarPorTipo, estadoComprobado, msgPunto, waGenerico, iconoDe, sugerencias, zonasDe, agruparPorZona, fechaCorta, opcionesZona, MAX_FOTOS, MAX_B64 } from "./donde-util.js?v=6";
 window.__MOD = true;
 const $ = id => document.getElementById(id), DEMO = !!window.__DEMO;
 const h = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [x, v] of Object.entries(a)) x === "class" ? e.className = v : x === "html" ? e.innerHTML = v : x.startsWith("on") ? e[x] = v : e.setAttribute(x, v); e.append(...k.flat().filter(c => c != null && c !== false)); return e; };
@@ -63,7 +63,8 @@ async function redimensionar(file) {
   throw new Error("La foto es demasiado grande.");
 }
 
-let A = null, online = false, me = null, ops = {}, pts = {}, extra = {}, tipo = null, zona = "", q = "", verBajas = false, editando = null, fTipo = "electricidad", abierta = new Set(), fotosMem = {}, fotosV = {}, sinFoto = new Set(), pidiendo = new Set(), visorId = null, fotoDestino = null, tp = 0, precargando = false;
+let A = null, online = false, me = null, ops = {}, pts = {}, extra = {}, tipo = null, zona = "", q = "", verBajas = false, editando = null, fTipo = "electricidad", abierta = new Set(), fotosMem = {}, fotosV = {}, sinFoto = new Set(), pidiendo = new Set(), visorId = null, fotoDestino = null, tp = 0, precargando = false, fPend = [], fExist = 0;
+const FORM = "__form", redim = f => (window.__REDIM || redimensionar)(f);
 const nom = id => ops[id]?.nombre || id || "?";
 const sinPermiso = e => alert(/permission/i.test(e?.message || "") ? "No se pudo guardar: faltan las reglas de Firebase para «Dónde está». Avisa a quien administra la app." : "No se pudo guardar: " + (e?.message || e));
 const puedeEscribir = () => { if (online && me) return true; alert(online ? "Entra primero en Turnos y elige tu nombre." : "Sin conexión: ahora solo puedes consultar."); return false; };
@@ -154,16 +155,35 @@ function pintarVisor() {
 async function abrirVisor(id) { visorId = id; $("visor").hidden = false; document.body.style.overflow = "hidden"; pintarVisor(); await pedirFotos(id); pintarVisor(); }
 function cerrarVisor() { visorId = null; $("visor").hidden = true; document.body.style.overflow = ""; }
 const elegirFoto = id => { if (!puedeEscribir()) return; fotoDestino = id; $("fFoto").click(); };
+// Sube varias fotos ya reducidas a un punto (como mucho 3 en total) en una sola escritura.
+async function subirDatos(id, datas) {
+  const cur = (await A.get("fotos/" + id)) || {}, n = Object.keys(cur).length, lote = datas.slice(0, Math.max(0, MAX_FOTOS - n));
+  if (!lote.length) return 0;
+  const up = {};
+  lote.forEach((d, i) => { up["fotos/" + id + "/f" + Date.now().toString(36) + String(i).padStart(2, "0") + Math.random().toString(36).slice(2, 6)] = { d, t: A.ts(), por: me }; }); // el número mantiene el orden en que se eligieron
+  up["puntos/" + id + "/nfotos"] = n + lote.length; up["puntos/" + id + "/fotosT"] = Date.now();
+  await A.root(up); delete fotosMem[id]; sinFoto.delete(id); await idb.borrar(id);
+  return lote.length;
+}
 async function subir(id, file) {
   if (!id || !file || !puedeEscribir()) return;
   try {
     aviso("Subiendo la foto…", "info");
-    const d = await redimensionar(file), cur = (await A.get("fotos/" + id)) || {}, n = Object.keys(cur).length;
-    if (n >= MAX_FOTOS) { aviso(""); return alert("Ya hay " + MAX_FOTOS + " fotos. Quita una antes de añadir otra."); }
-    const fid = "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    await A.root({ ["fotos/" + id + "/" + fid]: { d, t: A.ts(), por: me }, ["puntos/" + id + "/nfotos"]: n + 1, ["puntos/" + id + "/fotosT"]: Date.now() });
-    delete fotosMem[id]; sinFoto.delete(id); await idb.borrar(id); aviso("");
+    const n = await subirDatos(id, [await redim(file)]); aviso("");
+    if (!n) alert("Ya hay " + MAX_FOTOS + " fotos. Quita una antes de añadir otra.");
   } catch (e) { aviso(""); /permission/i.test(e?.message || "") ? sinPermiso(e) : alert("No se pudo subir la foto: " + (e?.message || e)); }
+}
+// Fotos elegidas en el formulario: se preparan al momento (para verlas) y se suben al pulsar Guardar.
+const hueco = () => MAX_FOTOS - fExist - fPend.length;
+function pintarFormFotos() {
+  $("fFotos").replaceChildren(...fPend.map((d, i) => h("div", { class: "fmini" }, h("img", { src: d, alt: "Foto " + (i + 1) }), h("button", { "aria-label": "Quitar esta foto", onclick: () => { fPend.splice(i, 1); pintarFormFotos(); } }, "✕"))));
+  $("fFotoBtn").hidden = hueco() <= 0;
+  $("fFotoAyuda").textContent = (fExist ? `Este punto ya tiene ${fExist} foto${fExist > 1 ? "s" : ""}. ` : "") + (hueco() > 0 ? "Solo el cuadro o la llave y su entorno: sin personas, pacientes ni documentos." : "Ya no caben más fotos (máximo " + MAX_FOTOS + ").");
+}
+async function anadirPend(file) {
+  if (!file || hueco() <= 0) return;
+  try { aviso("Preparando la foto…", "info"); fPend.push(await redim(file)); aviso(""); pintarFormFotos(); }
+  catch (e) { aviso(""); alert("No se pudo usar la foto: " + (e?.message || e)); }
 }
 async function quitarFoto(id, fid) {
   if (!puedeEscribir() || !confirm("¿Quitar esta foto?")) return;
@@ -188,7 +208,7 @@ function abrirForm(id) {
   editando = id || null; const p = id ? pts[id] || {} : {}; fTipo = p.tipo || tipo || "electricidad";
   for (const [k, el] of Object.entries(CAMPOS)) $(el).value = p[k] || "";
   if (!id && zona) $("fZona").value = zona; // si estabas viendo una planta, ya sale elegida
-  pintarPlantas();
+  pintarPlantas(); fPend = []; fExist = id ? p.nfotos || 0 : 0; pintarFormFotos();
   $("fMasBox").hidden = !(p.nota || p.ref); $("ftit").textContent = id ? "Editar punto" : "Nuevo punto";
   pintarFormTipos(); $("vista").hidden = true; $("form").hidden = false; $("nuevo").hidden = true; window.scrollTo?.(0, 0);
 }
@@ -197,11 +217,16 @@ async function guardar() {
   const o = limpiar({ tipo: fTipo, ...Object.fromEntries(Object.entries(CAMPOS).map(([k, el]) => [k, $(el).value])) });
   const err = errorPunto(o); if (err) return alert(err);
   if (!puedeEscribir()) return;
+  let id = editando;
   try {
     if (editando) await A.upd("puntos/" + editando, { ...o, mod: A.ts() });
-    else await A.push("puntos", { ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null)), okPor: me, okT: A.ts(), autor: me });
-    cerrarForm(); irA(o.tipo);
-  } catch (e) { sinPermiso(e); }
+    else id = await A.push("puntos", { ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null)), okPor: me, okT: A.ts(), autor: me });
+  } catch (e) { return sinPermiso(e); }
+  if (fPend.length) {
+    try { aviso("Subiendo las fotos…", "info"); await subirDatos(id, fPend); aviso(""); }
+    catch (e) { aviso(""); alert("El punto se ha guardado, pero las fotos no se han podido subir" + (/permission/i.test(e?.message || "") ? " (faltan las reglas de Firebase para las fotos)" : "") + ". Puedes añadirlas desde «⋯ Más» en el punto."); }
+  }
+  cerrarForm(); irA(o.tipo);
 }
 const comprobar = id => { if (confirm("¿Has comprobado en el sitio que sigue como pone aquí?")) Promise.resolve(A.upd("puntos/" + id, { okPor: me, okT: A.ts() })).catch(sinPermiso); };
 const baja = (id, p) => { if (confirm(p.baja ? "¿Reactivar este punto?" : "¿Marcar este punto como que ya no existe o ya no es válido? Se puede reactivar.")) Promise.resolve(A.upd("puntos/" + id, { baja: p.baja ? null : true })).catch(sinPermiso); };
@@ -236,7 +261,8 @@ async function iniciar() {
   $("fMas").onclick = () => { $("fMasBox").hidden = !$("fMasBox").hidden; };
   $("q").oninput = () => { q = $("q").value; pintar(); };
   $("verbajas").onclick = () => { verBajas = !verBajas; pintar(); };
-  $("fFoto").onchange = e => { const f = e.target.files[0]; e.target.value = ""; subir(fotoDestino, f); };
+  $("fFoto").onchange = e => { const f = e.target.files[0]; e.target.value = ""; fotoDestino === FORM ? anadirPend(f) : subir(fotoDestino, f); };
+  $("fFotoBtn").onclick = () => { if (puedeEscribir()) { fotoDestino = FORM; $("fFoto").click(); } };
   $("vcerrar").onclick = cerrarVisor; document.addEventListener?.("keydown", e => { if (e.key === "Escape" && visorId) cerrarVisor(); });
   window.addEventListener?.("hashchange", desdeHash);
   const c = leerCache();

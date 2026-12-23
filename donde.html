@@ -52,6 +52,7 @@ h3.zona{margin:18px 2px 6px;font-size:1.05rem;color:var(--mu);font-weight:700}
 .ftipos{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ftile{display:flex;align-items:center;gap:8px;justify-content:flex-start;border:2px solid transparent;background:rgba(255,255,255,.09);font-weight:700}
 .ftile .ic{color:var(--c);width:1.5em;height:1.5em;flex:none}.ftile.on{background:var(--c)!important;color:#111!important;border-color:#fff}.ftile.on .ic{color:#111}
 .plantas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.plantas button{min-height:54px;padding:6px;font-weight:700;font-size:1.05rem}
+.fminis{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}.fmini{position:relative;width:92px;height:92px}.fmini img{width:100%;height:100%;object-fit:cover;border-radius:12px;border:2px solid #fff;display:block}.fmini button{position:absolute;top:-10px;right:-10px;width:38px;min-height:38px;padding:0;border-radius:50%;background:#fff;color:#111;font-weight:800;border:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}.chips button{min-height:42px;padding:6px 12px;font-size:.95rem}
 .ayuda{font-weight:400;font-size:.85rem;color:var(--mu)}
 .btns{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:18px}.btns .g{background:#fbbf24;color:#111;font-weight:800;border:0;min-height:56px}
@@ -79,6 +80,10 @@ h3.zona{margin:18px 2px 6px;font-size:1.05rem;color:var(--mu);font-weight:700}
   <textarea id="fDonde" maxlength="200" placeholder="Ej.: Ala norte, pasillo técnico, tras la puerta gris junto al ascensor 2"></textarea>
   <label for="fCorta">5. ¿Qué zonas alimenta o corta? <span class="ayuda">(así se encuentra al buscar una zona sin servicio)</span></label>
   <input id="fCorta" maxlength="120" placeholder="Ej.: Quirófanos 1 a 4 y esterilización" autocomplete="off">
+  <label>6. Fotos <span class="ayuda">(opcional, hasta 3: ayudan mucho a reconocerlo)</span></label>
+  <div class="fminis" id="fFotos"></div>
+  <button id="fFotoBtn" class="sec" type="button">📷 Hacer o elegir una foto</button>
+  <small class="ayuda" id="fFotoAyuda"></small>
   <button id="fMas" class="sec" style="margin-top:14px">＋ Más datos (aviso previo, ref. Mansis)</button>
   <div id="fMasBox" hidden><label for="fNota">Ojo / aviso previo</label><input id="fNota" maxlength="200" placeholder="Ej.: Avisar a Supervisión antes de cortar" autocomplete="off">
    <label for="fRef">Ref. Mansis</label><input id="fRef" maxlength="30" autocomplete="off"></div>
@@ -88,4 +93,4 @@ h3.zona{margin:18px 2px 6px;font-size:1.05rem;color:var(--mu);font-weight:700}
  <input id="fFoto" type="file" accept="image/*" hidden>
  <div id="visor" hidden role="dialog" aria-modal="true"><div class="vbar"><b id="vtit"></b><button id="vcerrar">Cerrar</button></div><div id="vfotos"></div></div>
 </div></main>
-<script type="module" src="donde.js?v=5"></script></body></html>
+<script type="module" src="donde.js?v=6"></script></body></html>

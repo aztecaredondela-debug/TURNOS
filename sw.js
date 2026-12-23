@@ -3,7 +3,7 @@
 // 4 segundos, usa la última copia guardada. Firebase y demás webs externas no se tocan.
 const CACHE = "povisa-v1";
 const ESPERA = self.ESPERA_RED ?? 4000;
-const PRECARGA = ["./", "index.html", "donde.html", "donde.js?v=5", "donde-util.js?v=5", "firebase-config.js?v=16"];
+const PRECARGA = ["./", "index.html", "donde.html", "donde.js?v=6", "donde-util.js?v=6", "firebase-config.js?v=16"];
 
 self.addEventListener("install", e => {
   self.skipWaiting();
