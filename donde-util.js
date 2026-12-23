@@ -17,6 +17,7 @@ export const rangoZona = z => { if (!z) return 1000; const i = ZONAS_FORM.findIn
 const cmpZona = (a, b) => rangoZona(a) - rangoZona(b) || sinTildes(a || "").localeCompare(sinTildes(b || ""));
 // Botones de planta del formulario; si el punto tiene una zona antigua (texto libre) se conserva como opción.
 export const opcionesZona = actual => actual && !ZONAS_FORM.some(z => clave(z) === clave(actual)) ? [...ZONAS_FORM, actual] : ZONAS_FORM;
+export const MAX_FOTOS = 3, MAX_B64 = 180000; // por punto; y tamaño máximo de cada foto (texto base64)
 export const LIM = { zona: 60, titulo: 60, donde: 200, corta: 120, nota: 200, ref: 30 };
 
 // Iconos dibujados (no emojis): se ven igual en cualquier móvil u ordenador.
@@ -63,11 +64,47 @@ export const errorPunto = o => {
   return "";
 };
 
-export const buscarPuntos = (pts, { q = "", tipo = "todo", zona = "", verBajas = false } = {}) => {
-  const ws = sinTildes(q).trim().split(/\s+/).filter(Boolean), z = sinTildes(zona).trim();
+// «planta 3», «planta3», «sótano -1», «sotano 1»… se tratan como una sola palabra para poder encontrarlas escribas como escribas.
+const unir = t => sinTildes(t).replace(/planta\s*(\d)/g, "planta$1").replace(/sotano\s*-?\s*(\d)/g, "sotano$1");
+// La planta «en palabras»: P3 → «planta 3»; S-1 → «sótano 1». Así «planta 3» encuentra los puntos de P3.
+const plantaEnPalabras = z => { const c = clave(z); let m; return (m = /^p(\d)$/.exec(c)) ? `planta${m[1]}` : (m = /^s-(\d)$/.exec(c)) ? `sotano${m[1]}` : c === "p-0" ? "planta0" : ""; };
+// Palabras que no ayudan a buscar («llave DE corte», «zona SIN luz»).
+const RELLENO = new Set(["de", "del", "la", "el", "los", "las", "y", "en", "para", "a", "un", "una", "sin", "con", "al", "que"]);
+// Palabras que significan lo mismo para el equipo: buscar una encuentra las demás.
+export const GRUPOS = [
+  ["llave", "valvula", "paso", "corte"],
+  ["cuadro", "armario", "cgbt", "electrico"],
+  ["electricidad", "luz", "corriente", "tension", "apagon"],
+  ["fontaneria", "agua", "fuga", "tuberia", "inundacion"],
+  ["oxigeno", "o2", "vacio", "aire", "protoxido", "medicinal", "medicinales"],
+];
+const sinonimos = w => GRUPOS.find(g => g.includes(w)) || [w];
+export const palabrasBusqueda = q => unir(q).trim().split(/\s+/).filter(w => w && !RELLENO.has(w));
+const tipoDe = (p, tipos) => (tipos ? tipos.find(t => t.id === p.tipo) : TIPOS_BASE.find(t => t.id === p.tipo))?.nombre || "";
+const indexar = (p, tipos) => { const txt = unir([p.titulo, p.zona, plantaEnPalabras(p.zona), p.donde, p.corta, p.nota, p.ref, tipoDe(p, tipos)].filter(Boolean).join(" ")); return { txt, toks: txt.split(/[^a-z0-9-]+/).filter(Boolean) }; };
+// Una palabra coincide aunque esté en plural o singular («quirófanos» encuentra «quirófano»).
+const coincide = (txt, w) => txt.includes(w) || (w.length > 3 && ((w.endsWith("es") && txt.includes(w.slice(0, -2))) || (w.endsWith("s") && txt.includes(w.slice(0, -1)))));
+// Distancia de edición con tope: cuántas letras hay que cambiar para pasar de a a b.
+export const distancia = (a, b, max) => {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let min = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); min = Math.min(min, cur[j]); }
+    if (min > max) return max + 1; prev = cur;
+  }
+  return prev[b.length];
+};
+// Palabras largas: se perdonan erratas («quirofno» encuentra «quirófano»). Las palabras clave del equipo
+// (llave, cuadro, corte…) se buscan exactas, para no confundir «corte» con «norte».
+const tolerancia = w => /\d/.test(w) ? 0 : w.length >= 9 ? 2 : w.length >= 6 ? 1 : 0; // con números (planta3, sotano1) nunca: «planta1» no es una errata de «planta3»
+const casaPalabra = (ix, w) => sinonimos(w).some(x => coincide(ix.txt, x)) || (!GRUPOS.some(g => g.includes(w)) && tolerancia(w) > 0 && ix.toks.some(t => distancia(t, w, tolerancia(w)) <= tolerancia(w)));
+
+export const buscarPuntos = (pts, { q = "", tipo = "todo", zona = "", verBajas = false, tipos = null } = {}) => {
+  const ws = palabrasBusqueda(q), z = sinTildes(zona).trim();
   return Object.entries(pts || {})
     .filter(([, p]) => p && (verBajas || !p.baja) && (tipo === "todo" || p.tipo === tipo) && (!z || sinTildes(p.zona).trim() === z))
-    .filter(([, p]) => { const txt = sinTildes([p.titulo, p.zona, p.donde, p.corta, p.nota, p.ref].filter(Boolean).join(" ")); return ws.every(w => txt.includes(w)); })
+    .filter(([, p]) => { if (!ws.length) return true; const ix = indexar(p, tipos); return ws.every(w => casaPalabra(ix, w)); })
     .sort((a, b) => cmpZona(a[1].zona, b[1].zona) || sinTildes(a[1].titulo).localeCompare(sinTildes(b[1].titulo)));
 };
 // Agrupa resultados ya ordenados por zona: [{ zona, items: [[id, p], ...] }]

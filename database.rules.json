@@ -387,7 +387,7 @@
       ".read": "auth != null && root.child('miembros').child(auth.uid).exists()",
       "$id": {
         ".write": "auth != null && root.child('miembros').child(auth.uid).exists() && newData.exists()",
-        ".validate": "newData.hasChildren(['tipo','titulo','donde','autor','t']) && newData.child('tipo').isString() && newData.child('tipo').val().matches(/^[a-z0-9]{1,20}$/) && newData.child('titulo').isString() && newData.child('titulo').val().length >= 3 && newData.child('titulo').val().length <= 60 && newData.child('donde').isString() && newData.child('donde').val().length >= 3 && newData.child('donde').val().length <= 200 && newData.child('autor').isString() && newData.child('autor').val().length >= 1 && newData.child('autor').val().length <= 40 && newData.child('t').isNumber() && (data.exists() ? (newData.child('autor').val() === data.child('autor').val() && newData.child('t').val() === data.child('t').val()) : newData.child('t').val() === now) && (!newData.child('zona').exists() || (newData.child('zona').isString() && newData.child('zona').val().length <= 60)) && (!newData.child('corta').exists() || (newData.child('corta').isString() && newData.child('corta').val().length <= 120)) && (!newData.child('nota').exists() || (newData.child('nota').isString() && newData.child('nota').val().length <= 200)) && (!newData.child('ref').exists() || (newData.child('ref').isString() && newData.child('ref').val().length <= 30)) && (!newData.child('okPor').exists() || (newData.child('okPor').isString() && newData.child('okPor').val().length <= 40)) && (!newData.child('okT').exists() || newData.child('okT').isNumber()) && (!newData.child('mod').exists() || newData.child('mod').isNumber()) && (!newData.child('baja').exists() || newData.child('baja').isBoolean())",
+        ".validate": "newData.hasChildren(['tipo','titulo','donde','autor','t']) && newData.child('tipo').isString() && newData.child('tipo').val().matches(/^[a-z0-9]{1,20}$/) && newData.child('titulo').isString() && newData.child('titulo').val().length >= 3 && newData.child('titulo').val().length <= 60 && newData.child('donde').isString() && newData.child('donde').val().length >= 3 && newData.child('donde').val().length <= 200 && newData.child('autor').isString() && newData.child('autor').val().length >= 1 && newData.child('autor').val().length <= 40 && newData.child('t').isNumber() && (data.exists() ? (newData.child('autor').val() === data.child('autor').val() && newData.child('t').val() === data.child('t').val()) : newData.child('t').val() === now) && (!newData.child('zona').exists() || (newData.child('zona').isString() && newData.child('zona').val().length <= 60)) && (!newData.child('corta').exists() || (newData.child('corta').isString() && newData.child('corta').val().length <= 120)) && (!newData.child('nota').exists() || (newData.child('nota').isString() && newData.child('nota').val().length <= 200)) && (!newData.child('ref').exists() || (newData.child('ref').isString() && newData.child('ref').val().length <= 30)) && (!newData.child('okPor').exists() || (newData.child('okPor').isString() && newData.child('okPor').val().length <= 40)) && (!newData.child('okT').exists() || newData.child('okT').isNumber()) && (!newData.child('mod').exists() || newData.child('mod').isNumber()) && (!newData.child('baja').exists() || newData.child('baja').isBoolean()) && (!newData.child('nfotos').exists() || (newData.child('nfotos').isNumber() && newData.child('nfotos').val() >= 0 && newData.child('nfotos').val() <= 3)) && (!newData.child('fotosT').exists() || newData.child('fotosT').isNumber())",
         "tipo": {
           ".validate": true
         },
@@ -427,8 +427,35 @@
         "baja": {
           ".validate": true
         },
+        "nfotos": {
+          ".validate": true
+        },
+        "fotosT": {
+          ".validate": true
+        },
         "$o": {
           ".validate": false
+        }
+      }
+    },
+    "fotos": {
+      "$id": {
+        ".read": "auth != null && root.child('miembros').child(auth.uid).exists()",
+        "$fid": {
+          ".write": "auth != null && root.child('miembros').child(auth.uid).exists()",
+          ".validate": "newData.hasChildren(['d','t','por']) && newData.child('d').isString() && newData.child('d').val().length <= 200000 && newData.child('d').val().matches(/^data:image\\/jpeg;base64,/) && newData.child('t').isNumber() && (data.exists() || newData.child('t').val() === now) && newData.child('por').isString() && newData.child('por').val().length <= 40",
+          "d": {
+            ".validate": true
+          },
+          "t": {
+            ".validate": true
+          },
+          "por": {
+            ".validate": true
+          },
+          "$o": {
+            ".validate": false
+          }
         }
       }
     }
